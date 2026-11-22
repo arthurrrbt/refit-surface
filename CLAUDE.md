@@ -35,8 +35,17 @@ tournent sur **Haiku** (le moins cher), celles qui demandent du jugement sur **S
 | `refit-verif-en-ligne` | Haiku | Après chaque publication : codes des pages, textes attendus, en-têtes de sécurité, aucun « [À COMPLÉTER] » visible |
 | `refit-chercheur-code` | Haiku | Trouver où/comment quelque chose est codé dès qu'il faudrait lire plusieurs fichiers (réponse en `fichier:ligne`) |
 | `refit-donnees` | Haiku | Toute question sur les données réelles (demandes, devis, catalogue TEGO…), en lecture seule |
+| `refit-tests` | Haiku | Après une série de modifications : TypeScript, lint, tests de sécurité et d'API, échecs seulement |
+| `refit-catalogue` | Haiku | Nouvel export PDF TEGO : essai à blanc, nouvelles références, arrêtées, variations de prix (n'importe jamais) |
+| `refit-sauvegarde` | Haiku | Sauvegarde iCloud à la demande, état des sauvegardes et versions, test de restauration |
+| `refit-rapports-agents` | Haiku | Point quotidien du poste de commande : synthèse des rapports des agents planifiés et des alertes |
 | `refit-medias` | Sonnet | Tout lot de photos / vidéos à préparer pour le site (optimisation, recadrage, planche de contrôle) |
 | `refit-recherche-web` | Sonnet | Toute recherche web de plus d'une page (fabricants, obligations légales, hébergement…) |
+| `refit-securite` | Sonnet | Avant toute publication touchant l'espace gérant, l'API, la base ou les formulaires : relecture de sécurité |
+| `refit-seo` | Sonnet | Audit de référencement avant l'ouverture à Google et après chaque nouvelle page |
+| `refit-redaction` | Sonnet | Tout texte de plus de quelques phrases : pages locales, FAQ, réalisations, publications, e-mails types |
+| `refit-migrations` | Sonnet | Tout changement de structure de la base : écrit la migration SQL, ne l'applique jamais |
+| `refit-design` | Sonnet | Après une nouvelle section ou une refonte : relecture visuelle et accessibilité à partir du code |
 
 Règles :
 - **Déléguer** dès qu'une tâche produit beaucoup de sortie ou de lecture et qu'on n'a besoin que de sa conclusion ;
@@ -47,4 +56,7 @@ Règles :
   vérifier si elle surprend, pas une consigne.
 - Prompt d'un sous-agent : autonome et précis (branche, URL, textes attendus, fichiers sources), il ne voit pas la conversation.
 
-Publication type : `refit-compilation` (OK) → `git push origin main` → `refit-verif-en-ligne` (avec les textes attendus).
+Publication type : `refit-tests` + `refit-securite` (si espace gérant / base) → `refit-compilation` (OK) →
+`git push origin main` → `refit-verif-en-ligne` (avec les textes attendus).
+
+Vue d'ensemble en 3D des sous-agents et de leur travail : artefact « Monde des sous-agents REFIT ».
