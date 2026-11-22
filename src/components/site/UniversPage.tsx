@@ -11,6 +11,9 @@ import { ButtonLink } from "@/components/ui/Button";
 import { site } from "@/content/site";
 import { getUnivers, type UniversSlug } from "@/content/univers";
 
+/** Largeur minimale (px) pour qu'une photo d'univers reste nette en fond pleine largeur. */
+const MIN_BACKGROUND_WIDTH = 1000;
+
 export function universMetadata(slug: UniversSlug): Metadata {
   const u = getUnivers(slug);
   return {
@@ -23,6 +26,8 @@ export function universMetadata(slug: UniversSlug): Metadata {
 export function UniversPage({ slug }: { slug: UniversSlug }) {
   const u = getUnivers(slug);
   const photo = universPhoto[slug];
+  // Une photo trop petite pour un fond pleine largeur serait floue : elle s'affiche alors en carte, à sa taille
+  const photoAsBackground = photo ? photo.src.width >= MIN_BACKGROUND_WIDTH : false;
   const video = universVideo[slug];
   // Données structurées : la prestation, son prestataire et sa zone d'intervention ; la FAQ si la page en a une
   const jsonLd = [
@@ -55,27 +60,37 @@ export function UniversPage({ slug }: { slug: UniversSlug }) {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <section className="relative overflow-hidden border-b border-line">
-        {photo && (
+        {photo && photoAsBackground && (
           <>
             <Image src={photo.src} alt={photo.alt} fill priority sizes="100vw" placeholder="blur" className="object-cover" />
             {/* Voile neutre : uni sur mobile (le texte couvre toute la largeur), en dégradé ailleurs pour montrer la photo à droite */}
             <div className="absolute inset-0 bg-ink/80 sm:bg-transparent sm:bg-linear-to-r sm:from-ink/95 sm:via-ink/70 sm:to-ink/10" />
           </>
         )}
-        <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
-          <p className="eyebrow">{u.name}</p>
-          <h1 className="mt-4 max-w-3xl font-display text-4xl font-medium tracking-tight text-balance sm:text-6xl">
-            {u.heading ?? u.title}
-          </h1>
-          <p className="mt-6 max-w-2xl font-display text-lg text-paper sm:text-xl">{u.pitch}</p>
-          <p className="mt-4 max-w-2xl leading-relaxed text-paper/70">{u.intro}</p>
-          <p className="mt-4 text-sm text-paper/55">Pour : {u.forWho}</p>
-          <div className="mt-10 flex flex-wrap gap-3">
-            <ButtonLink href={`/rendez-vous?univers=${u.slug}`}>Prendre rendez-vous</ButtonLink>
-            <ButtonLink href={`/realisations?univers=${u.slug}`} variant="outline">
-              Réalisations {u.name}
-            </ButtonLink>
+        <div
+          className={`relative mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28 ${photo && !photoAsBackground ? "grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]" : ""}`}
+        >
+          <div>
+            <p className="eyebrow">{u.name}</p>
+            <h1 className="mt-4 max-w-3xl font-display text-4xl font-medium tracking-tight text-balance sm:text-6xl">
+              {u.heading ?? u.title}
+            </h1>
+            <p className="mt-6 max-w-2xl font-display text-lg text-paper sm:text-xl">{u.pitch}</p>
+            <p className="mt-4 max-w-2xl leading-relaxed text-paper/70">{u.intro}</p>
+            <p className="mt-4 text-sm text-paper/55">Pour : {u.forWho}</p>
+            <div className="mt-10 flex flex-wrap gap-3">
+              <ButtonLink href={`/rendez-vous?univers=${u.slug}`}>Prendre rendez-vous</ButtonLink>
+              <ButtonLink href={`/realisations?univers=${u.slug}`} variant="outline">
+                Réalisations {u.name}
+              </ButtonLink>
+            </div>
           </div>
+          {/* Photo petite : en carte à droite (nette), plutôt qu'en fond étiré */}
+          {photo && !photoAsBackground && (
+            <div className="relative aspect-[3/2] w-full max-w-xl overflow-hidden rounded-xl">
+              <Image src={photo.src} alt={photo.alt} fill priority sizes="(min-width: 1024px) 30rem, (min-width: 576px) 36rem, 100vw" placeholder="blur" className="object-cover" />
+            </div>
+          )}
         </div>
       </section>
 
