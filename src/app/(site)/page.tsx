@@ -16,8 +16,8 @@ const problems: Record<UniversSlug, string> = {
   home: "Cuisine ou meubles datés ?",
   glass: "Trop de chaleur ou de vis-à-vis ?",
   pro: "Un établissement à rafraîchir ?",
-  boat: "Un intérieur de bateau fatigué ?",
-  van: "Un intérieur de van fatigué ?",
+  boat: "Un carré qui accuse les saisons ?",
+  van: "Un van qui a roulé sa bosse ?",
 };
 
 /** Photo de la carte, ou un visuel neutre si un univers n'a pas encore de photo. */
