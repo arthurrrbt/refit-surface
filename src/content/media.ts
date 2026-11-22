@@ -27,6 +27,15 @@ export { default as saintMalo } from "@/assets/media/saint-malo.jpg";
 export type Photo = { src: StaticImageData; alt: string };
 export type Video = { src: string; poster: string; title: string };
 
+/** Image de l'ouverture : une cuisine terminée, pour comprendre le résultat en un coup d'œil (visuel Cover Styl', présenté comme exemple). */
+export const heroExample: Photo & { label: string; description: string } = {
+  src: cuisineNoire,
+  alt: "Cuisine aux façades noires mates et au plan de travail clair effet pierre",
+  label: "Exemple de rendu · Cover Styl'",
+  description:
+    "Façades noires mates et plan de travail effet pierre : la cuisine existante est habillée de revêtements adhésifs, sans changer un seul meuble.",
+};
+
 /** Photo représentative de chaque univers (cartes de l'accueil et en-tête des pages). Boat : photos à venir. */
 export const universPhoto: Partial<Record<UniversSlug, Photo>> = {
   home: { src: cuisineBois4, alt: "Cuisine blanche, crédence et plan de travail effet bois" },
@@ -70,7 +79,6 @@ export const universVideo: Partial<Record<UniversSlug, Video>> = {
 export const inspirations: (Photo & { label: string; univers: UniversSlug })[] = [
   { src: cuisineBois3, alt: "Gros plan d'un plan de travail effet bois texturé", label: "Bois texturé", univers: "home" },
   { src: verreTeinte, alt: "Cloison vitrée teintée ambre dans un salon", label: "Verre teinté", univers: "glass" },
-  { src: cuisineNoire, alt: "Cuisine noire mate et plan de travail clair", label: "Noir mat", univers: "home" },
   { src: comptoirDore, alt: "Comptoir d'accueil habillé d'un film doré", label: "Comptoir doré", univers: "pro" },
   { src: miroirBuffet, alt: "Buffet habillé d'un film effet miroir argenté", label: "Effet miroir", univers: "home" },
   { src: filmsSilver, alt: "Trois teintes de films solaires argentés sur vitrage", label: "Films solaires", univers: "glass" },

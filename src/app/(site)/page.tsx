@@ -8,7 +8,7 @@ import { CtaBand } from "@/components/site/CtaBand";
 import { VideoCarousel } from "@/components/site/VideoCarousel";
 import { WhyRefitSection } from "@/components/site/WhyRefitSection";
 import { ButtonLink } from "@/components/ui/Button";
-import { saintMalo, universCardPhoto, videoCarousel } from "@/content/media";
+import { heroExample, saintMalo, universCardPhoto, videoCarousel } from "@/content/media";
 import { hasPhone, site } from "@/content/site";
 import { univers, type UniversSlug } from "@/content/univers";
 
@@ -90,23 +90,44 @@ export default function HomePage() {
         {/* Voiles neutres : texte lisible à gauche, la ville en grand à droite, fondu vers la section suivante */}
         <div className="pointer-events-none absolute inset-0 -z-10 bg-linear-to-r from-ink/90 via-ink/50 to-transparent" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-32 bg-linear-to-t from-ink to-transparent" />
-        <div className="relative mx-auto flex min-h-[calc(100svh-5rem)] w-full max-w-7xl items-center px-4 py-16 sm:px-6">
-          <div className="max-w-2xl -translate-y-4">
+        {/* Téléphone : titre, cuisine terminée, puis texte. Ordinateur : texte à gauche, cuisine à droite. */}
+        <div className="relative mx-auto grid min-h-[calc(100svh-5rem)] w-full max-w-7xl content-center gap-x-12 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_auto] xl:grid-cols-[minmax(0,1fr)_25rem]">
+          <div className="max-w-2xl lg:col-start-1 lg:row-start-1 lg:self-end">
             <p className="hero-rise kicker">Saint-Malo · Côte d&apos;Émeraude</p>
             <h1 className="hero-rise mt-6 font-display text-4xl font-medium leading-[1.05] tracking-tight text-balance [--rise-delay:60ms] sm:text-6xl">
               Vos surfaces transformées, sans rien remplacer
             </h1>
-            <div className="hero-rise [--rise-delay:120ms]">
-              <p className="mt-6 max-w-xl text-lg leading-relaxed text-paper/75">
-                Nous habillons vos cuisines, meubles et agencements de revêtements adhésifs Cover Styl&apos;, et vos
-                vitrages de films Solar Screen. L&apos;aspect du neuf, sans démolition, posé en quelques jours.
-              </p>
-              <div className="mt-10 flex flex-wrap gap-3">
-                <ButtonLink href="/rendez-vous">Prendre rendez-vous</ButtonLink>
-                <ButtonLink href="#en-video" variant="outline">
-                  Voir la pose en vidéo
-                </ButtonLink>
-              </div>
+          </div>
+
+          {/* Le résultat : le client voit immédiatement ce qu'apporte un revêtement adhésif */}
+          <figure className="hero-rise mt-8 w-full max-w-md overflow-hidden rounded-xl border border-paper/15 bg-ink shadow-2xl shadow-black/50 [--rise-delay:100ms] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:max-w-none lg:self-center">
+            <div className="relative aspect-[4/3] lg:aspect-[4/5]">
+              <Image
+                src={heroExample.src}
+                alt={heroExample.alt}
+                fill
+                priority
+                sizes="(min-width: 1280px) 25rem, (min-width: 1024px) 22rem, (min-width: 448px) 28rem, 100vw"
+                placeholder="blur"
+                className="object-cover object-[50%_65%]"
+              />
+            </div>
+            <figcaption className="px-4 py-4">
+              <p className="text-xs text-stone">{heroExample.label}</p>
+              <p className="mt-1 text-sm leading-snug text-paper/80">{heroExample.description}</p>
+            </figcaption>
+          </figure>
+
+          <div className="hero-rise max-w-2xl [--rise-delay:140ms] lg:col-start-1 lg:row-start-2 lg:self-start">
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-paper/75">
+              Nous habillons vos cuisines, meubles et agencements de revêtements adhésifs Cover Styl&apos;, et vos
+              vitrages de films Solar Screen. L&apos;aspect du neuf, sans démolition, posé en quelques jours.
+            </p>
+            <div className="mt-10 flex flex-wrap gap-3">
+              <ButtonLink href="/rendez-vous">Prendre rendez-vous</ButtonLink>
+              <ButtonLink href="#en-video" variant="outline">
+                Voir la pose en vidéo
+              </ButtonLink>
             </div>
           </div>
         </div>
