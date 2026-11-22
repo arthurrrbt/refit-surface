@@ -23,7 +23,9 @@ Site public + back-office PWA avec agents IA pour REFIT Surface (Saint-Malo), po
 
 ## Sous-agents (économiser les tokens)
 
-Définis dans `.claude/agents/`. Ils travaillent dans leur propre contexte et ne renvoient qu'un résumé court : les sorties
+Définis dans `.claude/agents/` (version de référence) et copiés dans `%USERPROFILE%\.claude\agents\` pour être disponibles
+même quand la session démarre dans `iCloudDrive\REFIT` ; après modification, recopier :
+`cp .claude/agents/refit-*.md ~/.claude/agents/`. Chargés au démarrage d'une session. Ils travaillent dans leur propre contexte et ne renvoient qu'un résumé court : les sorties
 longues (compilation, curl, requêtes, fichiers lus) ne remplissent pas la conversation principale. Les tâches mécaniques
 tournent sur **Haiku** (le moins cher), celles qui demandent du jugement sur **Sonnet**.
 
