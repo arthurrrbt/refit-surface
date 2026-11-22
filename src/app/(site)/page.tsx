@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Sailboat } from "lucide-react";
 import { FinishesSection } from "@/components/site/FinishesSection";
-import { InspirationCarousel } from "@/components/site/InspirationCarousel";
 import { RecentProjects } from "@/components/site/RecentProjects";
 import { CtaBand } from "@/components/site/CtaBand";
 import { VideoCarousel } from "@/components/site/VideoCarousel";
@@ -90,7 +89,7 @@ export default function HomePage() {
         {/* Voiles neutres : texte lisible à gauche, la ville en grand à droite, fondu vers la section suivante */}
         <div className="pointer-events-none absolute inset-0 -z-10 bg-linear-to-r from-ink/90 via-ink/50 to-transparent" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-32 bg-linear-to-t from-ink to-transparent" />
-        {/* Téléphone : titre, cuisine terminée, puis texte. Ordinateur : texte à gauche, cuisine à droite. */}
+        {/* Téléphone : titre, photo de pose, puis texte. Ordinateur : texte à gauche, photo à droite. */}
         <div className="relative mx-auto grid min-h-[calc(100svh-5rem)] w-full max-w-7xl content-center gap-x-12 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_auto] xl:grid-cols-[minmax(0,1fr)_25rem]">
           <div className="max-w-2xl lg:col-start-1 lg:row-start-1 lg:self-end">
             <p className="hero-rise kicker">Saint-Malo · Côte d&apos;Émeraude</p>
@@ -165,24 +164,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Les finitions Cover Styl' et Solar Screen, juste avant les inspirations */}
+      {/* Les finitions Cover Styl' et Solar Screen */}
       <FinishesSection />
-
-      {/* Inspirations : carrousel flottant */}
-      <section className="overflow-hidden border-t border-line py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <p className="eyebrow">Inspirations</p>
-          <h2 className="mt-3 font-display text-2xl font-medium tracking-tight sm:text-4xl">
-            Des idées pour votre projet
-          </h2>
-          <p className="mt-4 max-w-2xl text-paper/65">
-            Quelques mises en situation des finitions Cover Styl&apos; et Solar Screen. Faites glisser pour en voir plus.
-          </p>
-        </div>
-        <div className="mt-8">
-          <InspirationCarousel />
-        </div>
-      </section>
 
       {/* La pose en vidéo */}
       <section id="en-video" className="scroll-mt-24 border-t border-line bg-ink-2">

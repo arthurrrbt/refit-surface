@@ -5,20 +5,8 @@ import type { UniversSlug } from "./univers";
 // elles sont publiées avec le site et ne dépendent d'aucun stockage personnel.
 // Les images sont importées statiquement : Next.js connaît leurs dimensions et sert du WebP/AVIF adapté à l'écran.
 import restaurant from "@/assets/media/restaurant.jpg";
-import cuisineBlanche from "@/assets/media/cuisine-blanche.jpg";
-import cuisineNoire from "@/assets/media/cuisine-noire.jpg";
-import cuisineNoireColonnes from "@/assets/media/cuisine-noire-colonnes.jpg";
 import vitragePose from "@/assets/media/vitrage-pose.jpg";
-import filmsSilver from "@/assets/media/films-silver.jpg";
-import cuisineBois1 from "@/assets/media/cuisine-bois-1.jpg";
-import cuisineBois2 from "@/assets/media/cuisine-bois-2.jpg";
-import cuisineBois3 from "@/assets/media/cuisine-bois-3.jpg";
 import cuisineBois4 from "@/assets/media/cuisine-bois-4.jpg";
-import verreTeinte from "@/assets/media/verre-teinte.jpg";
-import miroirBuffet from "@/assets/media/miroir-buffet.jpg";
-import miroirAscenseurs from "@/assets/media/miroir-ascenseurs.jpg";
-import comptoirDore from "@/assets/media/comptoir-dore.jpg";
-import hotelCouloir from "@/assets/media/hotel-couloir.jpg";
 import bateauCuisine from "@/assets/media/bateau-cuisine.jpg";
 import poseMarbreTable from "@/assets/media/pose-marbre-table.jpg";
 
@@ -75,22 +63,3 @@ export const universVideo: Partial<Record<UniversSlug, Video>> = {
   glass: videos.vitrage,
   pro: videos.mobilier,
 };
-
-/** Carrousel d'inspirations : visuels des fabricants, présentés comme idées de finitions (pas comme nos chantiers). */
-export const inspirations: (Photo & { label: string; univers: UniversSlug })[] = [
-  { src: cuisineBois3, alt: "Gros plan d'un plan de travail effet bois texturé", label: "Bois texturé", univers: "home" },
-  { src: verreTeinte, alt: "Cloison vitrée teintée ambre dans un salon", label: "Verre teinté", univers: "glass" },
-  { src: cuisineNoire, alt: "Cuisine noire mate et plan de travail clair", label: "Noir mat", univers: "home" },
-  { src: comptoirDore, alt: "Comptoir d'accueil habillé d'un film doré", label: "Comptoir doré", univers: "pro" },
-  { src: miroirBuffet, alt: "Buffet habillé d'un film effet miroir argenté", label: "Effet miroir", univers: "home" },
-  { src: filmsSilver, alt: "Trois teintes de films solaires argentés sur vitrage", label: "Films solaires", univers: "glass" },
-  { src: hotelCouloir, alt: "Couloir d'hôtel aux portes et habillages effet bois", label: "Hôtel", univers: "pro" },
-  { src: cuisineBois1, alt: "Cuisine blanche avec îlot et plans effet bois", label: "Bois en duo", univers: "home" },
-  { src: miroirAscenseurs, alt: "Portes d'ascenseur habillées d'un film argent miroir", label: "Hall & ascenseurs", univers: "pro" },
-  { src: cuisineNoireColonnes, alt: "Colonnes de cuisine noires avec fours encastrés", label: "Colonnes noires", univers: "home" },
-  { src: restaurant, alt: "Salle de restaurant et comptoir de bar", label: "Restaurant", univers: "pro" },
-  { src: cuisineBois2, alt: "Crédence et plan de travail effet bois autour d'une plaque de cuisson", label: "Plan de travail", univers: "home" },
-  { src: vitragePose, alt: "Pose d'un film sur une porte vitrée", label: "Vitrages", univers: "glass" },
-  { src: cuisineBlanche, alt: "Cuisine blanche lumineuse", label: "Blanc lumineux", univers: "home" },
-  { src: cuisineBois4, alt: "Cuisine blanche, crédence et plan de travail effet bois", label: "Bois & blanc", univers: "home" },
-];

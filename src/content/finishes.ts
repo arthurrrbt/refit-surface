@@ -1,6 +1,6 @@
 import type { StaticImageData } from "next/image";
 
-// Finitions présentées sur l'accueil (section « Les finitions »), avant le carrousel d'inspirations.
+// Finitions présentées sur l'accueil (section « Les finitions »).
 // Visuels des fabricants (sites Cover Styl' et Solar Screen), utilisés avec l'accord du gérant, poseur certifié.
 // Les nombres de références sont ceux des gammes des fabricants (relevés le 20/11/2026).
 import bois from "@/assets/media/finitions/cs-bois.jpg";
