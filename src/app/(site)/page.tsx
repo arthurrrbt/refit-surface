@@ -100,7 +100,7 @@ export default function HomePage() {
           </div>
 
           {/* Le résultat : le client voit immédiatement ce qu'apporte un revêtement adhésif */}
-          <figure className="hero-rise mt-8 w-full max-w-md overflow-hidden rounded-xl border border-paper/15 bg-ink shadow-2xl shadow-black/50 [--rise-delay:100ms] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:max-w-none lg:self-center">
+          <figure className="hero-rise mt-8 w-full max-w-md overflow-hidden rounded-xl bg-ink [--rise-delay:100ms] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:max-w-none lg:self-center">
             <div className="relative aspect-[4/3] lg:aspect-[4/5]">
               <Image
                 src={heroExample.src}
