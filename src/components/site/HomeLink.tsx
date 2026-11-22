@@ -5,24 +5,33 @@ import { usePathname } from "next/navigation";
 import type { MouseEvent, ReactNode } from "react";
 
 /**
- * Lien du logo vers l'accueil. Déjà sur l'accueil : au lieu de recharger la page, remonte en haut
- * avec un défilement fluide (immédiat si le visiteur a demandé moins d'animations).
- * Ailleurs : lien normal vers l'accueil.
+ * Lien vers l'accueil (logo et onglet « Accueil »). Déjà sur l'accueil : au lieu de recharger la page,
+ * remonte en haut avec un défilement fluide (immédiat si le visiteur a demandé moins d'animations)
+ * et referme le menu mobile s'il est ouvert. Ailleurs : lien normal vers l'accueil.
  */
-export function LogoLink({ children, className }: { children: ReactNode; className?: string }) {
+export function HomeLink({
+  children,
+  className,
+  "aria-label": ariaLabel,
+}: {
+  children: ReactNode;
+  className?: string;
+  "aria-label"?: string;
+}) {
   const pathname = usePathname();
 
   const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
     // Ctrl/Cmd/Maj + clic, clic molette : on laisse le navigateur ouvrir un nouvel onglet
     if (pathname !== "/" || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
+    e.currentTarget.closest("details")?.removeAttribute("open"); // le menu mobile ne se referme pas seul : pas de navigation
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
     if (window.location.hash) history.replaceState(null, "", "/"); // retire une ancre (#en-video…)
   };
 
   return (
-    <Link href="/" aria-label="REFIT Surface — accueil" className={className} onClick={onClick}>
+    <Link href="/" aria-label={ariaLabel} className={className} onClick={onClick}>
       {children}
     </Link>
   );
