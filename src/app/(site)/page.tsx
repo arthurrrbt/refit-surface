@@ -99,7 +99,7 @@ export default function HomePage() {
             </h1>
           </div>
 
-          {/* Le résultat : le client voit immédiatement ce qu'apporte un revêtement adhésif */}
+          {/* Le geste de pose : le client voit immédiatement ce qu'est un revêtement adhésif */}
           <figure className="hero-rise mt-8 w-full max-w-md overflow-hidden rounded-xl bg-ink [--rise-delay:100ms] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:max-w-none lg:self-center">
             <div className="relative aspect-[4/3] lg:aspect-[4/5]">
               <Image
@@ -109,7 +109,7 @@ export default function HomePage() {
                 priority
                 sizes="(min-width: 1280px) 25rem, (min-width: 1024px) 22rem, (min-width: 448px) 28rem, 100vw"
                 placeholder="blur"
-                className="object-cover object-[50%_65%]"
+                className="object-cover object-[50%_55%]"
               />
             </div>
             <figcaption className="px-4 py-4">

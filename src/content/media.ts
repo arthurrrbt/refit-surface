@@ -20,6 +20,7 @@ import miroirAscenseurs from "@/assets/media/miroir-ascenseurs.jpg";
 import comptoirDore from "@/assets/media/comptoir-dore.jpg";
 import hotelCouloir from "@/assets/media/hotel-couloir.jpg";
 import bateauCuisine from "@/assets/media/bateau-cuisine.jpg";
+import poseMarbreTable from "@/assets/media/pose-marbre-table.jpg";
 
 /** Fond de l'ouverture de l'accueil : Saint-Malo intra-muros vu du ciel. */
 export { default as saintMalo } from "@/assets/media/saint-malo.jpg";
@@ -27,13 +28,13 @@ export { default as saintMalo } from "@/assets/media/saint-malo.jpg";
 export type Photo = { src: StaticImageData; alt: string };
 export type Video = { src: string; poster: string; title: string };
 
-/** Image de l'ouverture : une cuisine terminée, pour comprendre le résultat en un coup d'œil (visuel Cover Styl', présenté comme exemple). */
+/** Image de l'ouverture : le geste de pose, pour comprendre le métier en un coup d'œil (image extraite d'une vidéo Cover Styl'). */
 export const heroExample: Photo & { label: string; description: string } = {
-  src: cuisineNoire,
-  alt: "Cuisine aux façades noires mates et au plan de travail clair effet pierre",
-  label: "Exemple de rendu · Cover Styl'",
+  src: poseMarbreTable,
+  alt: "Un poseur lisse à la raclette un revêtement adhésif effet marbre blanc sur une table noire",
+  label: "Exemple de pose · Cover Styl'",
   description:
-    "Façades noires mates et plan de travail effet pierre : la cuisine existante est habillée de revêtements adhésifs, sans changer un seul meuble.",
+    "Un revêtement adhésif effet marbre posé sur une table existante : lissé à la raclette, sans démonter ni remplacer le mobilier.",
 };
 
 /** Photo représentative de chaque univers (cartes de l'accueil et en-tête des pages). Boat : photos à venir. */
@@ -79,6 +80,7 @@ export const universVideo: Partial<Record<UniversSlug, Video>> = {
 export const inspirations: (Photo & { label: string; univers: UniversSlug })[] = [
   { src: cuisineBois3, alt: "Gros plan d'un plan de travail effet bois texturé", label: "Bois texturé", univers: "home" },
   { src: verreTeinte, alt: "Cloison vitrée teintée ambre dans un salon", label: "Verre teinté", univers: "glass" },
+  { src: cuisineNoire, alt: "Cuisine noire mate et plan de travail clair", label: "Noir mat", univers: "home" },
   { src: comptoirDore, alt: "Comptoir d'accueil habillé d'un film doré", label: "Comptoir doré", univers: "pro" },
   { src: miroirBuffet, alt: "Buffet habillé d'un film effet miroir argenté", label: "Effet miroir", univers: "home" },
   { src: filmsSilver, alt: "Trois teintes de films solaires argentés sur vitrage", label: "Films solaires", univers: "glass" },
