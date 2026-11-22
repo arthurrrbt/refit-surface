@@ -10,6 +10,7 @@ import cuisineBois4 from "@/assets/media/cuisine-bois-4.jpg";
 import bateauCuisine from "@/assets/media/bateau-cuisine.jpg";
 import poseMarbreTable from "@/assets/media/pose-marbre-table.jpg";
 import vanInterieur from "@/assets/media/van-interieur.jpg";
+import boatPostePilotage from "@/assets/media/boat-poste-pilotage.jpg";
 
 /** Fond de l'ouverture de l'accueil : Saint-Malo intra-muros vu du ciel. */
 export { default as saintMalo } from "@/assets/media/saint-malo.jpg";
@@ -26,16 +27,17 @@ export const heroExample: Photo & { label: string; description: string } = {
     "Un revêtement adhésif effet marbre posé sur une table existante : lissé à la raclette, sans démonter ni remplacer le mobilier.",
 };
 
-/** Photo représentative de chaque univers (cartes de l'accueil et en-tête des pages). Boat : photos à venir. */
+/** Photo représentative de chaque univers (cartes de l'accueil et en-tête des pages). */
 export const universPhoto: Partial<Record<UniversSlug, Photo>> = {
   home: { src: cuisineBois4, alt: "Cuisine blanche, crédence et plan de travail effet bois" },
   glass: { src: vitragePose, alt: "Pose d'un film sur une porte vitrée" },
   pro: { src: restaurant, alt: "Salle de restaurant et bar rénovés" },
+  boat: { src: boatPostePilotage, alt: "Poste de pilotage d'un bateau : console crème, coffre à abattant en teck et évier inox" },
   // Visuel Cover Styl' (article « campervan interior refresh »), en attendant une photo de chantier REFIT
   van: { src: vanInterieur, alt: "Intérieur de van aménagé : placards et plan de travail effet bois, banquette, porte ouverte sur la plage" },
 };
 
-/** Photos des cartes de l'accueil : celles des univers, plus Boat (carte uniquement, pas l'en-tête de sa page). */
+/** Photos des cartes de l'accueil : celles des univers, sauf Boat qui garde l'intérieur de yacht sur sa carte. */
 export const universCardPhoto: Partial<Record<UniversSlug, Photo>> = {
   ...universPhoto,
   boat: { src: bateauCuisine, alt: "Cuisine d'un yacht en bois verni avec plan de travail sombre" },
