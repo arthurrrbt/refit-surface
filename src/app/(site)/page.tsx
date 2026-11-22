@@ -17,6 +17,7 @@ const problems: Record<UniversSlug, string> = {
   glass: "Trop de chaleur ou de vis-à-vis ?",
   pro: "Un établissement à rafraîchir ?",
   boat: "Un intérieur de bateau fatigué ?",
+  van: "Un intérieur de van fatigué ?",
 };
 
 /** Photo de la carte, ou un visuel neutre si un univers n'a pas encore de photo. */
@@ -139,14 +140,16 @@ export default function HomePage() {
           <h2 className="mt-3 font-display text-2xl font-medium tracking-tight sm:text-4xl">
             Quelle surface voulez-vous transformer&nbsp;?
           </h2>
-          <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {univers.map((u) => (
-              <li key={u.slug}>
+          {/* 5 cartes : 2 colonnes sur tablette (la dernière en pleine largeur), 3 + 2 sur ordinateur */}
+          <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+            {univers.map((u, i) => (
+              <li key={u.slug} className={i < 3 ? "lg:col-span-2" : "sm:last:col-span-2 lg:col-span-3 lg:last:col-span-3"}>
                 <Link
                   href={`/${u.slug}`}
                   className="group flex h-full flex-col overflow-hidden rounded-xl border border-line bg-ink transition-colors hover:border-paper/30"
                 >
-                  <div className="relative aspect-[4/3] overflow-hidden">
+                  {/* Cartes larges de la 2e ligne : image moins haute pour garder la même hauteur de photo */}
+                  <div className={`relative aspect-[4/3] overflow-hidden ${i < 3 ? "" : "lg:aspect-[2/1]"}`}>
                     <UniversVisual slug={u.slug} />
                   </div>
                   <div className="flex flex-1 flex-col p-6">

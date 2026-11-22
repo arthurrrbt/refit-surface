@@ -16,6 +16,7 @@ const universTitles: Record<string, string> = {
   glass: "Pose de films pour vitrages",
   pro: "Rénovation de surfaces — établissement professionnel",
   boat: "Rénovation intérieure de bateau",
+  van: "Rénovation intérieure de van / camping-car",
 };
 
 /** Crée un devis brouillon à partir d'un prospect, pré-rempli avec ses surfaces. */

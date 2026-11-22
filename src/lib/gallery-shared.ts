@@ -6,7 +6,7 @@ export type GalleryProject = {
   id: string;
   slug: string;
   title: string;
-  univers: "home" | "glass" | "pro" | "boat";
+  univers: "home" | "glass" | "pro" | "boat" | "van";
   city: string | null;
   description: string | null;
   before_path: string | null;

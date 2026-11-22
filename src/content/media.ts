@@ -9,6 +9,7 @@ import vitragePose from "@/assets/media/vitrage-pose.jpg";
 import cuisineBois4 from "@/assets/media/cuisine-bois-4.jpg";
 import bateauCuisine from "@/assets/media/bateau-cuisine.jpg";
 import poseMarbreTable from "@/assets/media/pose-marbre-table.jpg";
+import vanInterieur from "@/assets/media/van-interieur.jpg";
 
 /** Fond de l'ouverture de l'accueil : Saint-Malo intra-muros vu du ciel. */
 export { default as saintMalo } from "@/assets/media/saint-malo.jpg";
@@ -30,6 +31,8 @@ export const universPhoto: Partial<Record<UniversSlug, Photo>> = {
   home: { src: cuisineBois4, alt: "Cuisine blanche, crédence et plan de travail effet bois" },
   glass: { src: vitragePose, alt: "Pose d'un film sur une porte vitrée" },
   pro: { src: restaurant, alt: "Salle de restaurant et bar rénovés" },
+  // Visuel Cover Styl' (article « campervan interior refresh »), en attendant une photo de chantier REFIT
+  van: { src: vanInterieur, alt: "Intérieur de van aménagé : placards et plan de travail effet bois, banquette, porte ouverte sur la plage" },
 };
 
 /** Photos des cartes de l'accueil : celles des univers, plus Boat (carte uniquement, pas l'en-tête de sa page). */

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Check } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Check, Info, Plus } from "lucide-react";
 import { CtaBand } from "@/components/site/CtaBand";
 import Image from "next/image";
 import { VideoReel } from "@/components/site/VideoReel";
@@ -23,31 +24,49 @@ export function UniversPage({ slug }: { slug: UniversSlug }) {
   const u = getUnivers(slug);
   const photo = universPhoto[slug];
   const video = universVideo[slug];
-  // Données structurées : la prestation, son prestataire et sa zone d'intervention
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Service",
-    name: `${u.name} — ${u.title}`,
-    description: u.seoDescription,
-    serviceType: u.title,
-    provider: { "@type": "HomeAndConstructionBusiness", name: site.name, url: site.url },
-    areaServed: site.areaServed,
-    url: `${site.url}/${u.slug}`,
-  };
+  // Données structurées : la prestation, son prestataire et sa zone d'intervention ; la FAQ si la page en a une
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Service",
+      name: `${u.name} — ${u.title}`,
+      description: u.seoDescription,
+      serviceType: u.title,
+      provider: { "@type": "HomeAndConstructionBusiness", name: site.name, url: site.url },
+      areaServed: site.areaServed,
+      url: `${site.url}/${u.slug}`,
+      ...(photo ? { image: `${site.url}${photo.src.src}` } : {}),
+    },
+    ...(u.faq?.length
+      ? [
+          {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: u.faq.map((f) => ({
+              "@type": "Question",
+              name: f.q,
+              acceptedAnswer: { "@type": "Answer", text: f.a },
+            })),
+          },
+        ]
+      : []),
+  ];
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <section className="relative overflow-hidden border-b border-line">
         {photo && (
           <>
-            <Image src={photo.src} alt="" fill priority sizes="100vw" placeholder="blur" className="object-cover" />
+            <Image src={photo.src} alt={photo.alt} fill priority sizes="100vw" placeholder="blur" className="object-cover" />
             {/* Voile neutre : uni sur mobile (le texte couvre toute la largeur), en dégradé ailleurs pour montrer la photo à droite */}
             <div className="absolute inset-0 bg-ink/80 sm:bg-transparent sm:bg-linear-to-r sm:from-ink/95 sm:via-ink/70 sm:to-ink/10" />
           </>
         )}
         <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
           <p className="eyebrow">{u.name}</p>
-          <h1 className="mt-4 max-w-3xl font-display text-4xl font-medium tracking-tight sm:text-6xl">{u.title}</h1>
+          <h1 className="mt-4 max-w-3xl font-display text-4xl font-medium tracking-tight text-balance sm:text-6xl">
+            {u.heading ?? u.title}
+          </h1>
           <p className="mt-6 max-w-2xl font-display text-lg text-paper sm:text-xl">{u.pitch}</p>
           <p className="mt-4 max-w-2xl leading-relaxed text-paper/70">{u.intro}</p>
           <p className="mt-4 text-sm text-paper/55">Pour : {u.forWho}</p>
@@ -62,12 +81,12 @@ export function UniversPage({ slug }: { slug: UniversSlug }) {
 
       <section className={`mx-auto max-w-7xl px-4 py-24 sm:px-6 ${video ? "grid items-start gap-16 lg:grid-cols-[1fr_20rem]" : ""}`}>
         <div>
-          <p className="eyebrow">Prestations</p>
+          <h2 className="eyebrow">Prestations</h2>
           {/* Liste à filets : autant de lignes que de prestations, sans case vide */}
           <ul className="mt-6 border-t border-line">
             {u.services.map((s) => (
               <li key={s.title} className="grid gap-1 border-b border-line py-5 sm:grid-cols-[14rem_1fr] sm:gap-8">
-                <p className="font-display text-lg font-medium">{s.title}</p>
+                <h3 className="font-display text-lg font-medium">{s.title}</h3>
                 <p className="leading-relaxed text-paper/65">{s.text}</p>
               </li>
             ))}
@@ -81,10 +100,93 @@ export function UniversPage({ slug }: { slug: UniversSlug }) {
               </li>
             ))}
           </ul>
+
+          {u.note && (
+            <p className="mt-10 flex max-w-3xl items-start gap-3 text-sm leading-relaxed text-paper/60">
+              <Info className="mt-0.5 size-4 shrink-0 text-stone" strokeWidth={1.5} aria-hidden />
+              {u.note}
+            </p>
+          )}
+
+          {u.economy && (
+            <div className="mt-16">
+              <h2 className="font-display text-2xl font-medium tracking-tight">Pourquoi c&apos;est économique</h2>
+              <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {u.economy.map((e) => (
+                  <li key={e} className="rounded-xl border border-line bg-ink-2 p-5 leading-relaxed text-paper/80">
+                    {e}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {slug === "glass" && <SunToday />}
         </div>
         {video && <VideoReel video={video} className="mx-auto w-full max-w-xs lg:sticky lg:top-24" />}
       </section>
+
+      {/* Le bon moment : on rénove quand le client n'a pas besoin de son bateau, de son établissement ou de son van */}
+      {u.season && (
+        <section className="border-t border-line bg-ink-2">
+          <div className="mx-auto grid max-w-7xl gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[1fr_24rem] lg:items-center lg:gap-16">
+            <div>
+              <p className="eyebrow">Le bon moment</p>
+              <h2 className="mt-3 font-display text-2xl font-medium tracking-tight text-balance sm:text-4xl">{u.season.title}</h2>
+              <p className="mt-5 max-w-2xl text-lg leading-relaxed text-paper/70">{u.season.text}</p>
+            </div>
+            <ul className="space-y-4">
+              {u.season.points.map((pt) => (
+                <li key={pt} className="flex items-start gap-3 border-b border-line pb-4 text-paper/85 last:border-0 last:pb-0">
+                  <Check className="mt-0.5 size-5 shrink-0 text-accent" strokeWidth={1.5} aria-hidden />
+                  {pt}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      {/* Questions fréquentes : <details> natif, lisible sans JavaScript ; reprises en données structurées FAQPage */}
+      {(u.faq || u.related) && (
+        <section className="border-t border-line">
+          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
+            {u.faq && (
+              <>
+                <h2 className="font-display text-2xl font-medium tracking-tight sm:text-4xl">Questions fréquentes</h2>
+                <div className="mt-8 max-w-3xl border-t border-line">
+                  {u.faq.map((f) => (
+                    <details key={f.q} className="group border-b border-line">
+                      <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 font-display text-lg font-medium [&::-webkit-details-marker]:hidden">
+                        {f.q}
+                        <Plus className="size-5 shrink-0 text-stone transition-transform group-open:rotate-45" strokeWidth={1.5} aria-hidden />
+                      </summary>
+                      <p className="-mt-1 pb-6 leading-relaxed text-paper/70">{f.a}</p>
+                    </details>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {u.related && (
+              <nav aria-label="Voir aussi" className={u.faq ? "mt-14" : ""}>
+                <h2 className="eyebrow">Voir aussi</h2>
+                <ul className="mt-4 flex flex-wrap gap-x-8 gap-y-3">
+                  {u.related.map((r) => (
+                    <li key={r.slug}>
+                      <Link
+                        href={`/${r.slug}`}
+                        className="inline-flex items-center gap-2 text-paper/80 underline-offset-4 transition-colors hover:text-accent hover:underline"
+                      >
+                        {r.text} <ArrowRight className="size-4" strokeWidth={1.5} aria-hidden />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            )}
+          </div>
+        </section>
+      )}
 
       <RecentProjects univers={slug} />
       <CtaBand />

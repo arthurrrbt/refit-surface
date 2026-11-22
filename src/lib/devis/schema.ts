@@ -1,7 +1,7 @@
 // Partagé client / serveur : options du formulaire de devis et validation.
 import { z } from "zod";
 
-export const UNIVERS = ["home", "glass", "pro", "boat"] as const;
+export const UNIVERS = ["home", "glass", "pro", "boat", "van"] as const;
 export type UniversValue = (typeof UNIVERS)[number];
 
 export const surfaceTypes: Record<UniversValue, string[]> = {
@@ -9,6 +9,7 @@ export const surfaceTypes: Record<UniversValue, string[]> = {
   glass: ["Baie vitrée", "Fenêtre", "Véranda", "Vitrine", "Porte vitrée", "Cloison vitrée", "Autre"],
   pro: ["Portes", "Mobilier", "Comptoir / bar", "Tables", "Habillage mural", "Vitrage", "Autre"],
   boat: ["Boiseries", "Portes / placards", "Plan de travail", "Table", "Hublots", "Autre"],
+  van: ["Meubles / placards", "Plan de travail", "Crédence", "Parois / habillages", "Vitres arrière", "Autre"],
 };
 
 export const glassGoals = ["Chaleur / soleil", "Éblouissement", "Intimité", "Sécurité", "Décoration"];

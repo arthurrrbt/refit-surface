@@ -18,7 +18,7 @@ const projectSchema = z
   .object({
     id: z.uuid().optional(),
     title: z.string().trim().min(3, "Titre trop court.").max(120),
-    univers: z.enum(["home", "glass", "pro", "boat"]),
+    univers: z.enum(["home", "glass", "pro", "boat", "van"]),
     city: z.string().trim().max(80).optional(),
     description: z.string().trim().max(1500).optional(),
     before_path: photoPath,

@@ -9,7 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 const bookingSchema = z
   .object({
     start: z.iso.datetime(),
-    univers: z.enum(["home", "glass", "pro", "boat"]).optional(),
+    univers: z.enum(["home", "glass", "pro", "boat", "van"]).optional(),
     kind: z.enum(["particulier", "professionnel"]),
     company: z.string().trim().max(120).optional(),
     firstName: z.string().trim().min(1).max(80),

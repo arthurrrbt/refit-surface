@@ -17,7 +17,7 @@ export function StatusBadge({ status }: { status: LeadStatus }) {
   );
 }
 
-const universLabels: Record<string, string> = { home: "Home", glass: "Glass", pro: "Pro", boat: "Boat" };
+const universLabels: Record<string, string> = { home: "Home", glass: "Glass", pro: "Pro", boat: "Boat", van: "Van" };
 
 export function UniversBadge({ univers }: { univers: string | null }) {
   if (!univers) return null;

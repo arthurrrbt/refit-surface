@@ -4,7 +4,7 @@ import { z } from "zod";
 export const qualificationSchema = z.object({
   resume: z.string().describe("Résumé du projet en 2 ou 3 phrases, factuel."),
   univers: z
-    .enum(["home", "glass", "pro", "boat"])
+    .enum(["home", "glass", "pro", "boat", "van"])
     .describe("Univers le plus adapté ; peut corriger celui choisi par le client."),
   score: z
     .number()

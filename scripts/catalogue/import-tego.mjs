@@ -98,7 +98,7 @@ for (const r of all) {
     name: name.slice(0, 120),
     category: r.famille || null,
     finish: r.sous_famille && r.sous_famille !== r.famille ? r.sous_famille : null,
-    univers: glass ? ["glass", "pro"] : ["home", "pro", "boat"],
+    univers: glass ? ["glass", "pro"] : ["home", "pro", "boat", "van"],
     roll_width_mm: unit === "m2" && width ? Number(width[1]) * 10 : null,
     purchase_price_m2: Number(price[1]),
     price_unit: unit,
