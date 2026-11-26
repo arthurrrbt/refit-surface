@@ -11,6 +11,8 @@ export type Univers = {
   benefits: string[];
   seoTitle: string;
   seoDescription: string;
+  /** Réponse directe à « Qu'est-ce que… ? », affichée en tête de page (citable par les moteurs et les IA). */
+  definition?: { q: string; a: string };
   /** Titre principal de la page (avec la ville) ; à défaut, `title`. */
   heading?: string;
   /** « On rénove quand vous n'en avez pas besoin » : hivernage, basse saison, hiver. */
@@ -43,9 +45,21 @@ export const univers: Univers[] = [
       "Pose en quelques jours, sans gravats",
       "Moins de déchets : on garde l'existant",
     ],
-    seoTitle: "Rénovation de cuisine et mobilier sans travaux à Saint-Malo",
+    heading: "Relooking de cuisine et de mobilier sans travaux à Saint-Malo",
+    definition: {
+      q: "Qu'est-ce qu'un revêtement adhésif Cover Styl' ?",
+      a: "Un film décoratif qui se pose sur des surfaces existantes (façades, portes, plans de travail, placards), sans démolition. Le fabricant propose des familles de finitions bois, pierre, métal, textile et couleur. La tenue dépend de la référence choisie et du support.",
+    },
+    faq: [
+      { q: "Peut-on rénover une cuisine sans la remplacer ?", a: "Oui, si les caissons et les charnières sont en bon état : le revêtement change l'aspect, pas la structure. Nous vérifions les supports lors de la visite." },
+      { q: "Quelles surfaces peut-on habiller ?", a: "Façades, caissons, crédences, portes, placards et meubles, selon le support et la référence. Nous confirmons ce qui est réalisable après avoir vu les surfaces." },
+      { q: "Combien de temps dure la pose ?", a: "Cela dépend de la taille de la cuisine : le fabricant parle d'une transformation en quelques jours. Le délai exact figure sur le devis." },
+      { q: "Comment entretenir un meuble habillé ?", a: "Avec un chiffon doux et de l'eau savonneuse, sans produit abrasif, d'après la fiche technique de la référence choisie." },
+      { q: "Combien coûte un relooking de cuisine ?", a: "Le prix dépend des surfaces et des finitions. Le devis est gratuit, établi après la visite sur place." },
+    ],
+    seoTitle: "Relooking cuisine et meubles à Saint-Malo",
     seoDescription:
-      "Rénovez votre cuisine et vos meubles sans les remplacer : revêtements adhésifs Cover Styl' posés par un poseur certifié à Saint-Malo et sur la Côte d'Émeraude.",
+      "Relooking de cuisine et de meubles sans travaux à Saint-Malo : revêtements adhésifs Cover Styl' posés par un poseur certifié. Devis gratuit sur place.",
   },
   {
     slug: "glass",
@@ -69,9 +83,21 @@ export const univers: Univers[] = [
       { slug: "boat", text: "Hublots et vitrages de bateaux" },
       { slug: "van", text: "Vitres arrière de vans et camping-cars" },
     ],
-    seoTitle: "Films solaires, occultants et de sécurité pour vitrages à Saint-Malo",
+    heading: "Film solaire, occultant et de sécurité pour vitrages à Saint-Malo",
+    definition: {
+      q: "Qu'est-ce qu'un film pour vitrage Solar Screen ?",
+      a: "Un film adhésif posé sur une vitre existante. Selon la référence, il limite l'apport de chaleur solaire, préserve l'intimité ou renforce la sécurité, sans changer le vitrage. Le fabricant propose des gammes de contrôle solaire, d'intimité, de sécurité et de décoration.",
+    },
+    faq: [
+      { q: "Un film solaire réduit-il la chaleur ?", a: "D'après le fabricant, ses films solaires limitent la chaleur en été. L'effet dépend de la référence et du vitrage : nous vous indiquons la fiche technique de celle que nous proposons." },
+      { q: "Peut-on poser un film sur tous les vitrages ?", a: "Pas toujours. Certains films très absorbants peuvent provoquer un choc thermique sur certains vitrages (double vitrage, verre trempé). Nous vérifions le type de vitrage avant de choisir la référence." },
+      { q: "Quelle différence entre film occultant et film miroir sans tain ?", a: "Le film occultant limite les vues, jusqu'à l'opacité totale pour certaines références. Le film miroir réfléchit la lumière : son effet dépend de l'éclairage, de jour comme de nuit." },
+      { q: "Un film de sécurité empêche-t-il la casse ?", a: "Non, le verre peut toujours se briser. Selon la référence, le film retient les éclats." },
+      { q: "Le film est-il retirable ?", a: "Oui, en général : nous le confirmons selon la référence et l'état du vitrage lors de la visite." },
+    ],
+    seoTitle: "Film solaire pour vitrage à Saint-Malo",
     seoDescription:
-      "Pose de films solaires Solar Screen à Saint-Malo : anti-chaleur, anti-éblouissement, intimité et sécurité pour maisons, vérandas, bureaux et commerces.",
+      "Pose de film solaire, anti-chaleur, occultant ou de sécurité Solar Screen sur vos vitrages à Saint-Malo, Dinard et Rennes. Devis gratuit après visite.",
   },
   {
     slug: "pro",
@@ -115,9 +141,9 @@ export const univers: Univers[] = [
       { q: "Comment obtenir un devis ?", a: "Nous venons sur place pour voir les surfaces. Le devis est gratuit et détaillé." },
     ],
     related: [{ slug: "glass", text: "Films pour vitrines et cloisons vitrées" }],
-    seoTitle: "Rénovation commerciale par film adhésif à Saint-Malo",
+    seoTitle: "Rénovation hôtel et restaurant à Saint-Malo",
     seoDescription:
-      "Rénovation commerciale à Saint-Malo : film adhésif pour hôtels, restaurants et commerces. Sans démolition, hors saison ou en horaires décalés.",
+      "Rénovation d'hôtels, restaurants et commerces à Saint-Malo avec revêtement adhésif Cover Styl' : sans démolition, hors saison ou en horaires décalés.",
   },
   {
     slug: "boat",
@@ -162,13 +188,13 @@ export const univers: Univers[] = [
     ],
     seoTitle: "Rénovation intérieur bateau à Saint-Malo et Dinard",
     seoDescription:
-      "Rénovation intérieur bateau à Saint-Malo, Dinard, Côte d'Émeraude : boiseries, carré, cabines habillés d'adhésif, à quai ou au sec. Intérieur uniquement.",
+      "Rénovation intérieur bateau à Saint-Malo, Dinard, Côte d'Émeraude : boiseries, carré, cabines habillés de revêtement adhésif, à quai ou au sec. Intérieur uniquement.",
   },
   {
     slug: "van",
     name: "REFIT Van",
     title: "Vans & camping-cars",
-    heading: "Relooking intérieur de van et camping-car à Saint-Malo",
+    heading: "Relooking intérieur de van et camping-car, de Saint-Malo à Rennes",
     pitch: "Un intérieur de van refait à neuf, sans tout démonter",
     intro:
       "Meubles, placards, plan de travail, crédence, parois : nous habillons l'intérieur de votre van ou de votre camping-car de revêtements adhésifs Cover Styl'. Pas de remplacement, pas de menuiserie à refaire. Nous nous déplaçons chez vous, de Saint-Malo à Rennes.",
@@ -205,9 +231,9 @@ export const univers: Univers[] = [
       { slug: "glass", text: "Films pour les vitres arrière" },
       { slug: "boat", text: "Intérieurs de bateaux : les mêmes contraintes d'espace" },
     ],
-    seoTitle: "Relooking intérieur de van et camping-car à Saint-Malo",
+    seoTitle: "Relooking van et camping-car, Saint-Malo et Rennes",
     seoDescription:
-      "Relooking intérieur de van et camping-car : meubles, plan de travail, parois habillés d'adhésif Cover Styl'. Déplacement de Saint-Malo à Rennes.",
+      "Relooking intérieur de van et camping-car : meubles, plan de travail, parois en revêtement adhésif Cover Styl'. Poseur à Saint-Malo, déplacement jusqu'à Rennes.",
   },
 ];
 

@@ -2,7 +2,7 @@
 
 # REFIT Surface
 
-Site public + back-office PWA avec agents IA pour REFIT Surface (Saint-Malo), poseur certifié Cover Styl' et films solaires Solar Screen. Univers : Home (cuisine, mobilier), Glass (films solaires, intimité, sécurité), Pro (hôtels, restaurants), Boat (intérieurs de bateaux).
+Site public + back-office PWA avec agents IA pour REFIT Surface (Saint-Malo), poseur certifié Cover Styl' et films solaires Solar Screen. Univers : Home (cuisine, mobilier), Glass (films solaires, intimité, sécurité), Pro (hôtels, restaurants), Boat (intérieurs de bateaux), Van (vans, camping-cars).
 
 - Feuille de route et modèle de données : `docs/ROADMAP.md`
 - Langue du site et de l'interface : français uniquement
@@ -18,7 +18,9 @@ Site public + back-office PWA avec agents IA pour REFIT Surface (Saint-Malo), po
 - Auth : `requireUser()` (`src/lib/auth.ts`) dans chaque page, Server Action et Route Handler du back-office ; le proxy n'est qu'une première barrière
 - Base de données : migrations SQL dans `supabase/migrations/`, RLS partout via `public.is_admin()` (table `app_admins`)
 - Charte : tokens Tailwind dans `src/app/globals.css` (`ink`, `paper`, `accent`, `font-display`…) ; logo SVG dans `src/components/brand/Logo.tsx`
-- Contenus éditables : `src/content/site.ts` (coordonnées) et `src/content/univers.ts` (textes des 4 univers)
+- Contenus éditables : `src/content/site.ts` (coordonnées) et `src/content/univers.ts` (textes des 5 univers)
+- SEO : données structurées partagées dans `src/lib/seo/jsonld.ts` (entreprise sous un `@id` unique), base Open Graph dans `src/lib/seo/metadata.ts`
+- Agenda Google du gérant (facultatif, variables `GOOGLE_*`) : `src/lib/google/calendar.ts`
 - `ButtonLink`/`Button` posent déjà un `display` : pour masquer selon l'écran, envelopper dans un `<div className="hidden sm:block">`
 
 ## Sous-agents (économiser les tokens)
@@ -46,6 +48,9 @@ tournent sur **Haiku** (le moins cher), celles qui demandent du jugement sur **S
 | `refit-redaction` | Sonnet | Tout texte de plus de quelques phrases : pages locales, FAQ, réalisations, publications, e-mails types |
 | `refit-migrations` | Sonnet | Tout changement de structure de la base : écrit la migration SQL, ne l'applique jamais |
 | `refit-design` | Sonnet | Après une nouvelle section ou une refonte : relecture visuelle et accessibilité à partir du code |
+| `refit-mots-cles` | Sonnet | Vocabulaire et mots-clés (sites des marques, guides) + textes prêts à coller dans `univers.ts` |
+| `refit-relances` | Sonnet | Point relances : clients à relancer, brouillons de messages (n'envoie jamais rien) |
+| `refit-amelioration` | Sonnet | Fin de série de travaux ou chaque semaine : leçons enfreintes, améliorations, tâches à déléguer |
 
 Règles :
 - **Déléguer** dès qu'une tâche produit beaucoup de sortie ou de lecture et qu'on n'a besoin que de sa conclusion ;
@@ -60,3 +65,26 @@ Publication type : `refit-tests` + `refit-securite` (si espace gérant / base) �
 `git push origin main` → `refit-verif-en-ligne` (avec les textes attendus).
 
 Vue d'ensemble en 3D des sous-agents et de leur travail : artefact « Monde des sous-agents REFIT ».
+
+## Leçons apprises (boucle d'amélioration)
+
+Erreurs déjà commises sur ce projet et la règle qui en découle. **Les relire avant de travailler ; en ajouter une après
+chaque erreur corrigée** (date + règle courte). En fin de série de travaux, lancer `refit-amelioration`.
+
+- 2026-11 · Les rapports de sous-agents se trompent parfois (formulaire de rendez-vous déclaré sans choix d'univers,
+  « incohérence » de dates INPI) : vérifier dans le code toute affirmation surprenante avant de la corriger ou de la répéter.
+- 2026-11 · Next.js remplace l'objet `openGraph` du layout dès qu'une page en définit un : toujours partir de
+  `baseOpenGraph` (`src/lib/seo/metadata.ts`), sinon l'image de partage disparaît.
+- 2026-11 · Remplacements par script node + heredoc : un `\n` dans une chaîne de remplacement (gabarit JS) devient un
+  vrai retour à la ligne. Pour du texte multiligne, utiliser l'outil Edit ou un script écrit dans le scratchpad. Chemins Windows passés
+  à node/ffmpeg : `cygpath -m`.
+- 2026-11 · Le projet n'utilise pas Prettier : ne jamais le lancer (reformatage de fichiers entiers).
+- 2026-11 · Serveur de dev qui ne reflète plus une modification (CSS, composant) : le redémarrer avant de chercher un bug.
+- 2026-11 · Les accroches contiennent une espace insécable (U+00A0) avant « ? » / « : » : en tenir compte pour chercher.
+- 2026-11 · Tailwind : `sm:last:col-span-2` l'emporte sur `lg:col-span-*` ; redoubler avec `lg:last:…`.
+- 2026-11 · Photos : aucune personne reconnaissable ni immatriculation ; visuels fabricants/illustration toujours
+  légendés (`credit` dans `media.ts`), jamais présentés comme des chantiers REFIT.
+- 2026-11 · Aucun chiffre non sourcé sur le site (CO₂, garanties, durées) ; la variable Supabase serveur est
+  `SUPABASE_SECRET_KEY` (pas `SERVICE_ROLE`).
+- 2026-11 · Un `git push` sur main est une mise en production : jamais de code qui dépend d'une migration non appliquée,
+  et jamais sans l'accord du gérant.

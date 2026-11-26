@@ -1,12 +1,17 @@
 import type { MetadataRoute } from "next";
 import { site } from "@/content/site";
 import { univers } from "@/content/univers";
+import { getPublishedProjects } from "@/lib/gallery";
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const main = ["", ...univers.map((u) => `/${u.slug}`), "/realisations", "/devis", "/rendez-vous", "/contact"];
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // Avant le lancement, le domaine définitif ne sert pas encore le site : plan vide, rien à explorer
+  if (!site.launched) return [];
+  // La galerie n'est listée qu'une fois des réalisations publiées (vide, elle est en noindex)
+  const gallery = (await getPublishedProjects()).length ? ["/realisations"] : [];
+  const main = ["/", ...univers.map((u) => `/${u.slug}`), ...gallery, "/devis", "/rendez-vous", "/contact"];
   const legal = ["/mentions-legales", "/confidentialite", "/cgv"];
   return [
-    ...main.map((path) => ({ url: `${site.url}${path}`, changeFrequency: "monthly" as const, priority: path === "" ? 1 : 0.8 })),
+    ...main.map((path) => ({ url: `${site.url}${path}`, changeFrequency: "monthly" as const, priority: path === "/" ? 1 : 0.8 })),
     ...legal.map((path) => ({ url: `${site.url}${path}`, changeFrequency: "yearly" as const, priority: 0.3 })),
   ];
 }

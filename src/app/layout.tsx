@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Lato, Montserrat } from "next/font/google";
 import { site } from "@/content/site";
+import { baseOpenGraph } from "@/lib/seo/metadata";
 import "./globals.css";
 
 const montserrat = Montserrat({
@@ -25,12 +26,7 @@ export const metadata: Metadata = {
   applicationName: site.name,
   // Avant le lancement, aucune page n'est indexée (voir site.launched)
   ...(site.launched ? {} : { robots: { index: false, follow: false } }),
-  openGraph: {
-    type: "website",
-    locale: "fr_FR",
-    siteName: site.name,
-    images: [{ url: "/brand/hero-refit.png", width: 1559, height: 1009 }],
-  },
+  openGraph: baseOpenGraph,
   icons: {
     apple: "/icons/apple-touch-icon.png",
   },

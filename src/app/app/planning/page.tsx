@@ -115,13 +115,13 @@ async function Planning() {
       )}
 
       <section className="rounded-sm bg-paper p-5 text-sm shadow-sm">
-        <h2 className="font-display font-semibold">Voir ce planning dans Outlook</h2>
+        <h2 className="font-display font-semibold">Voir ce planning dans Outlook ou Google Agenda</h2>
         {icsUrl ? (
           <>
             <p className="mt-2 text-ink/60">
-              Dans Outlook : <em>Ajouter un calendrier → À partir d&apos;Internet</em>, puis collez cette adresse. Le
-              planning s&apos;y met à jour automatiquement (fonctionne une fois le site en ligne). Gardez cette adresse
-              privée.
+              Dans Outlook : <em>Ajouter un calendrier → À partir d&apos;Internet</em>. Dans Google Agenda (ordinateur) :{" "}
+              <em>Autres agendas → + → À partir de l&apos;URL</em>. Collez cette adresse : le planning s&apos;y met à jour
+              automatiquement (Google le relit toutes les quelques heures). Gardez cette adresse privée.
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <code className="max-w-full truncate rounded-sm bg-mist px-2 py-1.5 text-xs">{icsUrl}</code>

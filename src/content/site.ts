@@ -10,7 +10,7 @@ export const site = {
   manager: "Arnaud Biet",
   // Numéro du gérant. Vide = le téléphone n'est affiché nulle part.
   phone: "06 76 34 16 18",
-  // À VÉRIFIER : l'adresse doit exister (nom de domaine refitsurface.fr à acheter et boîte mail à créer).
+  // Domaine refitsurface.fr et boîte mail chez IONOS (confirmé par le gérant le 26/11/2026).
   email: "contact@refitsurface.fr",
   city: "Saint-Malo",
   region: "Bretagne",
@@ -19,7 +19,7 @@ export const site = {
   // À remplacer par les coordonnées de l'atelier si besoin.
   base: { label: "Saint-Malo", lat: 48.6465, lon: -2.0066 },
   areaServed: ["Saint-Malo", "Dinard", "Cancale", "Dinan", "Rennes", "Côte d'Émeraude"],
-  // À VÉRIFIER : n'afficher une certification que si elle est réelle et en cours de validité.
+  // Certification Cover Styl' confirmée par le gérant le 26/11/2026 : à retirer si elle n'est plus en cours de validité.
   certifications: ["Poseur certifié Cover Styl'", "Films solaires Solar Screen"],
   // Liens simples vers vos réseaux (aucun traceur) : ajoutez-les ici, ex. { label: "Instagram", url: "https://…" }.
   social: [] as { label: string; url: string }[],
@@ -32,4 +32,6 @@ export const site = {
 };
 
 export const hasPhone = /\d{6,}/.test(site.phone.replace(/\s/g, ""));
-export const phoneHref = hasPhone ? `tel:+33${site.phone.replace(/\s/g, "").slice(1)}` : "";
+/** Téléphone au format international (+33…), pour les liens d'appel et les données structurées. */
+export const phoneE164 = hasPhone ? `+33${site.phone.replace(/\s/g, "").slice(1)}` : "";
+export const phoneHref = hasPhone ? `tel:${phoneE164}` : "";

@@ -6,9 +6,12 @@ import Image from "next/image";
 import { VideoReel } from "@/components/site/VideoReel";
 import { universPhoto, universVideo } from "@/content/media";
 import { RecentProjects } from "@/components/site/RecentProjects";
+import { getPublishedProjects } from "@/lib/gallery";
 import { SunToday } from "@/components/site/SunToday";
 import { ButtonLink } from "@/components/ui/Button";
 import { site } from "@/content/site";
+import { areaServedLd, ldScript, ORG_ID } from "@/lib/seo/jsonld";
+import { baseOpenGraph } from "@/lib/seo/metadata";
 import { getUnivers, type UniversSlug } from "@/content/univers";
 
 /** Largeur minimale (px) pour qu'une photo d'univers reste nette en fond pleine largeur. */
@@ -20,6 +23,7 @@ export function universMetadata(slug: UniversSlug): Metadata {
     title: u.seoTitle,
     description: u.seoDescription,
     alternates: { canonical: `/${u.slug}` },
+    openGraph: { ...baseOpenGraph, title: u.seoTitle, description: u.seoDescription, url: `/${u.slug}` },
   };
 }
 
@@ -37,8 +41,8 @@ export function UniversPage({ slug }: { slug: UniversSlug }) {
       name: `${u.name} — ${u.title}`,
       description: u.seoDescription,
       serviceType: u.title,
-      provider: { "@type": "HomeAndConstructionBusiness", name: site.name, url: site.url },
-      areaServed: site.areaServed,
+      provider: { "@id": ORG_ID },
+      areaServed: areaServedLd,
       url: `${site.url}/${u.slug}`,
       ...(photo ? { image: `${site.url}${photo.src.src}` } : {}),
     },
@@ -58,13 +62,16 @@ export function UniversPage({ slug }: { slug: UniversSlug }) {
   ];
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldScript(jsonLd) }} />
       <section className="relative overflow-hidden border-b border-line">
         {photo && photoAsBackground && (
           <>
             <Image src={photo.src} alt={photo.alt} fill priority sizes="100vw" placeholder="blur" className="object-cover" />
             {/* Voile neutre : uni sur mobile (le texte couvre toute la largeur), en dégradé ailleurs pour montrer la photo à droite */}
             <div className="absolute inset-0 bg-ink/80 sm:bg-transparent sm:bg-linear-to-r sm:from-ink/95 sm:via-ink/70 sm:to-ink/10" />
+            {photo.credit && (
+              <p className="absolute right-4 bottom-3 rounded-sm bg-ink/70 px-2 py-1 text-xs text-paper/70 sm:right-6">{photo.credit}</p>
+            )}
           </>
         )}
         <div
@@ -80,22 +87,29 @@ export function UniversPage({ slug }: { slug: UniversSlug }) {
             <p className="mt-4 text-sm text-paper/55">Pour : {u.forWho}</p>
             <div className="mt-10 flex flex-wrap gap-3">
               <ButtonLink href={`/rendez-vous?univers=${u.slug}`}>Prendre rendez-vous</ButtonLink>
-              <ButtonLink href={`/realisations?univers=${u.slug}`} variant="outline">
-                Réalisations {u.name}
-              </ButtonLink>
+              <RealisationsLink slug={u.slug} name={u.name} />
             </div>
           </div>
           {/* Photo petite : en carte à droite (nette), plutôt qu'en fond étiré */}
           {photo && !photoAsBackground && (
-            <div className="relative aspect-[3/2] w-full max-w-xl overflow-hidden rounded-xl">
-              <Image src={photo.src} alt={photo.alt} fill priority sizes="(min-width: 1024px) 30rem, (min-width: 576px) 36rem, 100vw" placeholder="blur" className="object-cover" />
-            </div>
+            <figure className="w-full max-w-xl">
+              <div className="relative aspect-[3/2] overflow-hidden rounded-xl">
+                <Image src={photo.src} alt={photo.alt} fill priority sizes="(min-width: 1024px) 30rem, (min-width: 576px) 36rem, 100vw" placeholder="blur" className="object-cover" />
+              </div>
+              {photo.credit && <figcaption className="mt-2 text-xs text-paper/60">{photo.credit}</figcaption>}
+            </figure>
           )}
         </div>
       </section>
 
       <section className={`mx-auto max-w-7xl px-4 py-24 sm:px-6 ${video ? "grid items-start gap-16 lg:grid-cols-[1fr_20rem]" : ""}`}>
         <div>
+          {u.definition && (
+            <div className="mb-16 max-w-3xl">
+              <h2 className="font-display text-2xl font-medium tracking-tight sm:text-3xl">{u.definition.q}</h2>
+              <p className="mt-4 text-lg leading-relaxed text-paper/75">{u.definition.a}</p>
+            </div>
+          )}
           <h2 className="eyebrow">Prestations</h2>
           {/* Liste à filets : autant de lignes que de prestations, sans case vide */}
           <ul className="mt-6 border-t border-line">
@@ -206,5 +220,16 @@ export function UniversPage({ slug }: { slug: UniversSlug }) {
       <RecentProjects univers={slug} />
       <CtaBand />
     </>
+  );
+}
+
+/** Lien vers les réalisations de l'univers, affiché seulement s'il y en a (pas de lien vers une galerie vide). */
+async function RealisationsLink({ slug, name }: { slug: UniversSlug; name: string }) {
+  const projects = await getPublishedProjects();
+  if (!projects.some((p) => p.univers === slug)) return null;
+  return (
+    <ButtonLink href={`/realisations?univers=${slug}`} variant="outline">
+      Réalisations {name}
+    </ButtonLink>
   );
 }

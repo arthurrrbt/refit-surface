@@ -1,8 +1,10 @@
 "use server";
 
+import { after } from "next/server";
 import { z } from "zod";
 import { getAvailableSlots } from "@/lib/booking/slots";
 import { submittedContact, upsertContact } from "@/lib/contacts";
+import { addGoogleEvent } from "@/lib/google/calendar";
 import { isRateLimited, TOO_MANY } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -75,6 +77,9 @@ export async function bookAppointment(input: BookingInput): Promise<BookingResul
       if (eventError.code === "23P01") return { ok: false, error: "Ce créneau vient d'être réservé : choisissez-en un autre." };
       throw eventError;
     }
+    // Copie dans l'agenda Google du gérant, après la réponse au client (n'échoue jamais la réservation)
+    const notes = [`Tél. ${d.phone}`, d.message].filter(Boolean).join("\n");
+    after(() => addGoogleEvent({ id: event.id, summary: `REFIT · Visite & métrage — ${name}`, start: slot.start, end: slot.end, location, description: notes }));
     return { ok: true, event: { id: event.id, start: slot.start, end: slot.end, location } };
   } catch (error) {
     console.error("bookAppointment", error);

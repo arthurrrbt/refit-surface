@@ -5,11 +5,16 @@ import { GalleryGrid } from "@/components/site/GalleryGrid";
 import { ComingSoon, PageIntro } from "@/components/site/PageIntro";
 import { getPublishedProjects } from "@/lib/gallery";
 
-export const metadata: Metadata = {
-  title: "Réalisations avant / après",
-  description: "Découvrez nos réalisations avant / après : cuisines, mobilier, vitrages, hôtels, restaurants et bateaux.",
-  alternates: { canonical: "/realisations" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  // Galerie vide : page non indexée (une page « en préparation » n'apporte rien dans les résultats)
+  const hasProjects = (await getPublishedProjects()).length > 0;
+  return {
+    title: "Réalisations avant / après",
+    description: "Découvrez nos réalisations avant / après : cuisines, mobilier, vitrages, hôtels, restaurants, bateaux et vans.",
+    alternates: { canonical: "/realisations" },
+    ...(hasProjects ? {} : { robots: { index: false, follow: true } }),
+  };
+}
 
 export default function RealisationsPage({ searchParams }: PageProps<"/realisations">) {
   return (

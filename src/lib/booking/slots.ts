@@ -1,12 +1,14 @@
 import "server-only";
 import { connection } from "next/server";
+import { getGoogleBusy } from "@/lib/google/calendar";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { booking, type SlotDay } from "./config";
 import { addDays, formatDayLong, formatTime, parisDate, parisToUtc, weekday } from "./time";
 
 /**
  * Créneaux libres : horaires hebdomadaires moins le délai minimum et tout événement
- * déjà au planning (rendez-vous, poses, indisponibilités). Seules les heures sortent du serveur.
+ * déjà au planning (rendez-vous, poses, indisponibilités) ou occupé dans l'agenda Google du gérant
+ * (si branché, voir src/lib/google/calendar.ts). Seules les heures sortent du serveur.
  */
 export async function getAvailableSlots(): Promise<SlotDay[]> {
   await connection(); // dépend de l'heure courante : calculé à chaque requête
@@ -15,12 +17,16 @@ export async function getAvailableSlots(): Promise<SlotDay[]> {
   const today = parisDate();
   const lastDay = addDays(today, booking.horizonDays);
 
-  const { data: events } = await createAdminClient()
-    .from("events")
-    .select("starts_at, ends_at")
-    .lt("starts_at", parisToUtc(addDays(lastDay, 1), "00:00").toISOString())
-    .gt("ends_at", new Date(now).toISOString());
-  const busy = (events ?? []).map((e) => [new Date(e.starts_at).getTime(), new Date(e.ends_at).getTime()]);
+  const horizonEnd = parisToUtc(addDays(lastDay, 1), "00:00");
+  const [{ data: events }, googleBusy] = await Promise.all([
+    createAdminClient()
+      .from("events")
+      .select("starts_at, ends_at")
+      .lt("starts_at", horizonEnd.toISOString())
+      .gt("ends_at", new Date(now).toISOString()),
+    getGoogleBusy(new Date(now), horizonEnd),
+  ]);
+  const busy = [...(events ?? []).map((e) => [new Date(e.starts_at).getTime(), new Date(e.ends_at).getTime()]), ...googleBusy];
 
   const days: SlotDay[] = [];
   for (let i = 0; i <= booking.horizonDays; i++) {

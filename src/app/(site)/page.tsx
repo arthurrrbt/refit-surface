@@ -1,6 +1,7 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Sailboat } from "lucide-react";
+import { ArrowRight, BadgeCheck, Sailboat } from "lucide-react";
 import { FinishesSection } from "@/components/site/FinishesSection";
 import { RecentProjects } from "@/components/site/RecentProjects";
 import { CtaBand } from "@/components/site/CtaBand";
@@ -8,7 +9,9 @@ import { VideoCarousel } from "@/components/site/VideoCarousel";
 import { WhyRefitSection } from "@/components/site/WhyRefitSection";
 import { ButtonLink } from "@/components/ui/Button";
 import { heroExample, saintMalo, universCardPhoto, videoCarousel } from "@/content/media";
-import { hasPhone, site } from "@/content/site";
+import { site } from "@/content/site";
+import { ldScript, organizationLd, websiteLd } from "@/lib/seo/jsonld";
+import { baseOpenGraph } from "@/lib/seo/metadata";
 import { univers, type UniversSlug } from "@/content/univers";
 
 // Chaque domaine présenté par la question que se pose le client
@@ -49,31 +52,20 @@ const steps = [
   { title: "Pose", text: "Une intervention propre et rapide. Vos surfaces sont transformées, sans démolition." },
 ];
 
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "HomeAndConstructionBusiness",
-  name: site.name,
-  slogan: site.tagline,
-  description: site.description,
-  url: site.url,
-  ...(hasPhone ? { telephone: site.phone } : {}),
-  email: site.email,
-  address: {
-    "@type": "PostalAddress",
-    addressLocality: site.city,
-    postalCode: site.postalCode,
-    addressRegion: site.region,
-    addressCountry: "FR",
-  },
-  areaServed: site.areaServed,
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  openGraph: { ...baseOpenGraph, url: "/" },
 };
+
+// L'entreprise et le site, décrits une fois (identifiants @id repris par les pages de services)
+const jsonLd = { "@context": "https://schema.org", "@graph": [organizationLd(), websiteLd()] };
 
 export default function HomePage() {
   return (
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+        dangerouslySetInnerHTML={{ __html: ldScript(jsonLd) }}
       />
 
       {/* Ouverture : ce que l'on fait, dit en une phrase, sur fond de Saint-Malo vu du ciel */}
@@ -189,6 +181,35 @@ export default function HomePage() {
 
       {/* Pourquoi rénover plutôt que remplacer : chiffres clés et comparaison face à face */}
       <WhyRefitSection />
+
+      {/* Qui pose : une entreprise individuelle, un interlocuteur identifié (signal de confiance n°1) */}
+      <section className="border-t border-line bg-ink-2">
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-24 sm:px-6 lg:grid-cols-[1fr_22rem] lg:items-center lg:gap-16">
+          <div>
+            <p className="eyebrow">Qui pose&nbsp;?</p>
+            <h2 className="mt-3 font-display text-2xl font-medium tracking-tight text-balance sm:text-4xl">
+              Un seul interlocuteur, de la visite à la pose
+            </h2>
+            <p className="mt-5 max-w-2xl text-lg leading-relaxed text-paper/75">
+              {site.name} est l&apos;entreprise de {site.manager}, poseur installé à {site.city}. Il vient voir vos surfaces,
+              établit le devis et réalise la pose&nbsp;: vous gardez le même interlocuteur du premier rendez-vous à la fin
+              du chantier.
+            </p>
+          </div>
+          <ul className="space-y-4">
+            {site.certifications.map((c) => (
+              <li key={c} className="flex items-start gap-3 border-b border-line pb-4 text-paper/85 last:border-0 last:pb-0">
+                <BadgeCheck className="mt-0.5 size-5 shrink-0 text-accent" strokeWidth={1.5} aria-hidden />
+                {c}
+              </li>
+            ))}
+            <li className="flex items-start gap-3 text-paper/85">
+              <BadgeCheck className="mt-0.5 size-5 shrink-0 text-accent" strokeWidth={1.5} aria-hidden />
+              Intervention sur la Côte d&apos;Émeraude et jusqu&apos;à Rennes
+            </li>
+          </ul>
+        </div>
+      </section>
 
       {/* Méthode */}
       <section className="border-t border-line">

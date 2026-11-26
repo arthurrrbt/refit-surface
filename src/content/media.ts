@@ -15,7 +15,8 @@ import boatPostePilotage from "@/assets/media/boat-poste-pilotage.jpg";
 /** Fond de l'ouverture de l'accueil : Saint-Malo intra-muros vu du ciel. */
 export { default as saintMalo } from "@/assets/media/saint-malo.jpg";
 
-export type Photo = { src: StaticImageData; alt: string };
+/** `credit` : origine affichée sous la photo quand ce n'est pas un chantier REFIT (visuel fabricant ou d'illustration). */
+export type Photo = { src: StaticImageData; alt: string; credit?: string };
 export type Video = { src: string; poster: string; title: string };
 
 /** Image de l'ouverture : le geste de pose, pour comprendre le métier en un coup d'œil (image extraite d'une vidéo Cover Styl'). */
@@ -27,14 +28,17 @@ export const heroExample: Photo & { label: string; description: string } = {
     "Un revêtement adhésif effet marbre posé sur une table existante : lissé à la raclette, sans démonter ni remplacer le mobilier.",
 };
 
-/** Photo représentative de chaque univers (cartes de l'accueil et en-tête des pages). */
+/**
+ * Photo représentative de chaque univers (cartes de l'accueil et en-tête des pages).
+ * Aucune n'est encore un chantier REFIT : la mention `credit` l'indique sous la photo des pages univers.
+ */
 export const universPhoto: Partial<Record<UniversSlug, Photo>> = {
-  home: { src: cuisineBois4, alt: "Cuisine blanche, crédence et plan de travail effet bois" },
-  glass: { src: vitragePose, alt: "Pose d'un film sur une porte vitrée" },
-  pro: { src: restaurant, alt: "Salle de restaurant et bar rénovés" },
-  boat: { src: boatPostePilotage, alt: "Poste de pilotage d'un bateau : console crème, coffre à abattant en teck et évier inox" },
+  home: { src: cuisineBois4, alt: "Cuisine blanche, crédence et plan de travail effet bois", credit: "Visuel d'illustration" },
+  glass: { src: vitragePose, alt: "Pose d'un film sur une porte vitrée", credit: "Visuel d'illustration" },
+  pro: { src: restaurant, alt: "Exemple de salle de restaurant et de bar aux surfaces habillées de revêtements décoratifs", credit: "Visuel d'illustration" },
+  boat: { src: boatPostePilotage, alt: "Poste de pilotage d'un bateau : console crème, coffre à abattant en teck et évier inox", credit: "Visuel d'illustration" },
   // Visuel Cover Styl' (article « campervan interior refresh »), en attendant une photo de chantier REFIT
-  van: { src: vanInterieur, alt: "Intérieur de van aménagé : placards et plan de travail effet bois, banquette, porte ouverte sur la plage" },
+  van: { src: vanInterieur, alt: "Intérieur de van aménagé : placards et plan de travail effet bois, banquette, porte ouverte sur la plage", credit: "Visuel Cover Styl'" },
 };
 
 /** Photos des cartes de l'accueil : celles des univers, sauf Boat qui garde l'intérieur de yacht sur sa carte. */
