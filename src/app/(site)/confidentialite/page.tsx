@@ -149,6 +149,16 @@ export default function ConfidentialitePage() {
               <td>Accord de traitement des données (DPA) avec clauses contractuelles types et Data Privacy Framework UE–États-Unis</td>
             </tr>
             <tr>
+              <td>Google Ireland Ltd / Google LLC (Google Agenda)</td>
+              <td>
+                Agenda du gérant : date et heure de votre rendez-vous, votre nom ou celui de votre établissement et
+                l&apos;adresse du rendez-vous (ni téléphone, ni e-mail, ni message), conservés jusqu&apos;à 3 ans après le
+                rendez-vous
+              </td>
+              <td>Union européenne et États-Unis</td>
+              <td>Data Privacy Framework UE–États-Unis et clauses contractuelles types</td>
+            </tr>
+            <tr>
               <td>IGN — Géoplateforme (France)</td>
               <td>Suggestions d&apos;adresses pendant la saisie, localisation des adresses de chantier et calcul du trajet depuis Saint-Malo</td>
               <td>France</td>

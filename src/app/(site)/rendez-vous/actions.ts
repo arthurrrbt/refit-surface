@@ -42,7 +42,7 @@ export async function bookAppointment(input: BookingInput): Promise<BookingResul
   if (await isRateLimited("rendezVous")) return { ok: false, error: TOO_MANY };
 
   // Le créneau doit toujours être libre au moment de valider
-  const slot = (await getAvailableSlots()).flatMap((day) => day.slots).find((s) => s.start === new Date(d.start).toISOString());
+  const slot = (await getAvailableSlots({ fresh: true })).flatMap((day) => day.slots).find((s) => s.start === new Date(d.start).toISOString());
   if (!slot) return { ok: false, error: "Ce créneau n'est plus disponible : choisissez-en un autre." };
 
   const db = createAdminClient();
@@ -77,9 +77,8 @@ export async function bookAppointment(input: BookingInput): Promise<BookingResul
       if (eventError.code === "23P01") return { ok: false, error: "Ce créneau vient d'être réservé : choisissez-en un autre." };
       throw eventError;
     }
-    // Copie dans l'agenda Google du gérant, après la réponse au client (n'échoue jamais la réservation)
-    const notes = [`Tél. ${d.phone}`, d.message].filter(Boolean).join("\n");
-    after(() => addGoogleEvent({ id: event.id, summary: `REFIT · Visite & métrage — ${name}`, start: slot.start, end: slot.end, location, description: notes }));
+    // Copie dans l'agenda Google du gérant (titre et lieu seulement), après la réponse au client ; n'échoue jamais
+    after(() => addGoogleEvent({ id: event.id, summary: `REFIT · Visite & métrage — ${name}`, start: slot.start, end: slot.end, location }));
     return { ok: true, event: { id: event.id, start: slot.start, end: slot.end, location } };
   } catch (error) {
     console.error("bookAppointment", error);

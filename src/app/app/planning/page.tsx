@@ -7,6 +7,7 @@ import { site } from "@/content/site";
 import { eventKindLabels } from "@/lib/booking/config";
 import { formatDayLong, formatTime, parisDate, parisToUtc } from "@/lib/booking/time";
 import { env } from "@/lib/env";
+import { getGoogleCalendarStatus } from "@/lib/google/calendar";
 import { getUpcomingEvents } from "@/lib/planning";
 import { CopyButton } from "../agents/ui";
 import Loading from "../loading";
@@ -36,7 +37,7 @@ export default function PlanningPage() {
 }
 
 async function Planning() {
-  const days = await getUpcomingEvents();
+  const [days, google] = await Promise.all([getUpcomingEvents(), getGoogleCalendarStatus()]);
   const today = parisDate();
   const icsToken = env("PLANNING_ICS_TOKEN");
   const icsUrl = icsToken ? `${site.url}/api/planning/ics?token=${icsToken}` : null;
@@ -131,6 +132,21 @@ async function Planning() {
         ) : (
           <p className="mt-2 text-ink/60">Ajoutez PLANNING_ICS_TOKEN dans la configuration pour activer l&apos;abonnement.</p>
         )}
+      </section>
+
+      {/* Agenda Google : une panne doit se voir ici, sinon le site proposerait des créneaux déjà pris */}
+      <section className="rounded-sm bg-paper p-5 text-sm shadow-sm">
+        <h2 className="font-display font-semibold">Agenda Google</h2>
+        <p className="mt-2 text-ink/70">
+          {google.state === "off" && "Non branché : les créneaux en ligne ne tiennent compte que de ce planning (guide : docs/agenda-google.md)."}
+          {google.state === "ok" &&
+            `Branché : vos heures occupées sont retirées des créneaux proposés${google.write ? ", et les rendez-vous pris en ligne s'inscrivent dans l'agenda" : ""}.`}
+          {google.state === "error" && (
+            <span className="font-semibold text-red-700">
+              Erreur : {google.message}. Les créneaux en ligne ne tiennent plus compte de votre agenda Google.
+            </span>
+          )}
+        </p>
       </section>
     </div>
   );

@@ -10,7 +10,7 @@ import { addDays, formatDayLong, formatTime, parisDate, parisToUtc, weekday } fr
  * déjà au planning (rendez-vous, poses, indisponibilités) ou occupé dans l'agenda Google du gérant
  * (si branché, voir src/lib/google/calendar.ts). Seules les heures sortent du serveur.
  */
-export async function getAvailableSlots(): Promise<SlotDay[]> {
+export async function getAvailableSlots({ fresh = false } = {}): Promise<SlotDay[]> {
   await connection(); // dépend de l'heure courante : calculé à chaque requête
   const now = Date.now();
   const earliest = now + booking.minNoticeHours * 3600_000;
@@ -24,7 +24,7 @@ export async function getAvailableSlots(): Promise<SlotDay[]> {
       .select("starts_at, ends_at")
       .lt("starts_at", horizonEnd.toISOString())
       .gt("ends_at", new Date(now).toISOString()),
-    getGoogleBusy(new Date(now), horizonEnd),
+    getGoogleBusy(new Date(now), horizonEnd, { fresh }),
   ]);
   const busy = [...(events ?? []).map((e) => [new Date(e.starts_at).getTime(), new Date(e.ends_at).getTime()]), ...googleBusy];
 
