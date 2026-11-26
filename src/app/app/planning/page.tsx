@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CalendarDays, Globe, MapPin, Trash2 } from "lucide-react";
@@ -40,7 +41,11 @@ async function Planning() {
   const [days, google] = await Promise.all([getUpcomingEvents(), getGoogleCalendarStatus()]);
   const today = parisDate();
   const icsToken = env("PLANNING_ICS_TOKEN");
-  const icsUrl = icsToken ? `${site.url}/api/planning/ics?token=${icsToken}` : null;
+  // Avant le lancement, le domaine définitif ne sert pas encore le site : on donne l'adresse réellement consultée
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const origin = site.launched || !host ? site.url : `${h.get("x-forwarded-proto") ?? "https"}://${host}`;
+  const icsUrl = icsToken ? `${origin}/api/planning/ics?token=${icsToken}` : null;
 
   return (
     <div className="space-y-6 p-4 sm:p-8">
