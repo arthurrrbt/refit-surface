@@ -88,3 +88,9 @@ chaque erreur corrigée** (date + règle courte). En fin de série de travaux, l
   `SUPABASE_SECRET_KEY` (pas `SERVICE_ROLE`).
 - 2026-11 · Un `git push` sur main est une mise en production : jamais de code qui dépend d'une migration non appliquée,
   et jamais sans l'accord du gérant.
+- 2026-11 · Commits ciblés : `git add` fichier par fichier, jamais `-A`, tant que des travaux non liés (application
+  mobile, retouches en cours) traînent dans l'arbre de travail.
+- 2026-11 · Un `TODO(human)` dans du code d'authentification bloque sa mise en production : `refit-securite` avant tout
+  commit de `src/lib/mobile` ou `src/app/api/v1`, et migration appliquée et vérifiée avant le commit qui l'utilise.
+- 2026-11 · Un astérisque générique ne vaut pas source : chaque chiffre affiché renvoie à un document nommé et daté
+  (consigné dans `docs/sources.md`), sinon on le retire.
