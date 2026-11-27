@@ -27,15 +27,15 @@ export const company = {
     website: "[site internet du médiateur]",
   },
   iban: "[À COMPLÉTER : IBAN]",
-  // Hébergeurs (LCEN). Vérifié le 20/11/2026 sur leurs pages légales (vercel.com/legal/privacy-notice,
-  // supabase.com/terms) : aucun des deux ne publie de numéro de téléphone, d'où un e-mail de contact.
+  // Hébergeurs (LCEN). OVH : vérifié le 27/11/2026 sur ovhcloud.com/fr/terms-and-conditions (siège et RCS ;
+  // aucun téléphone ni e-mail publié sur cette page). Supabase : vérifié le 20/11/2026 sur supabase.com/terms.
   hosting: [
     {
-      role: "Hébergement du site",
-      name: "Vercel Inc.",
-      address: "440 N Barranca Avenue #4133, Covina, CA 91723, États-Unis",
-      contact: "privacy@vercel.com",
-      website: "vercel.com",
+      role: "Hébergement du site (serveur situé en France, à Gravelines)",
+      name: "OVH SAS, RCS Lille Métropole 424 761 419",
+      address: "2 rue Kellermann, 59100 Roubaix, France",
+      contact: undefined as string | undefined,
+      website: "ovhcloud.com",
     },
     {
       role: "Hébergement des données et des fichiers (serveurs dans l'Union européenne)",

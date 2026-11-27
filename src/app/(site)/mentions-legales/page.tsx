@@ -43,7 +43,14 @@ export default function MentionsLegalesPage() {
           <div key={h.name}>
             <h3>{h.role}</h3>
             <p>
-              {h.name} — {h.address} — contact : <a href={`mailto:${h.contact}`}>{h.contact}</a> — {h.website}
+              {h.name} — {h.address}
+              {h.contact && (
+                <>
+                  {" "}
+                  — contact : <a href={`mailto:${h.contact}`}>{h.contact}</a>
+                </>
+              )}{" "}
+              — {h.website}
             </p>
           </div>
         ))}

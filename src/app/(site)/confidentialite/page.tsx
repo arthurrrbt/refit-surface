@@ -131,10 +131,13 @@ export default function ConfidentialitePage() {
               <td>Accord de sous-traitance (DPA)</td>
             </tr>
             <tr>
-              <td>Vercel Inc. (États-Unis)</td>
-              <td>Hébergement et affichage du site</td>
-              <td>Serveurs à Paris ; société américaine</td>
-              <td>Data Privacy Framework UE–États-Unis et clauses contractuelles types</td>
+              <td>OVH SAS (France)</td>
+              <td>
+                Hébergement et affichage du site, sur un serveur loué et administré pour {company.name} par un
+                prestataire lié par un accord de sous-traitance
+              </td>
+              <td>France (Gravelines)</td>
+              <td>Aucun transfert hors de l&apos;Union européenne ; accord de traitement des données (DPA) d&apos;OVHcloud</td>
             </tr>
             <tr>
               <td>Microsoft Ireland Operations Ltd (Microsoft 365)</td>

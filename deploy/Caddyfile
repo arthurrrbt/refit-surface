@@ -1,5 +1,6 @@
 # Caddy : frontal HTTPS du site (certificats Let's Encrypt automatiques et renouvelés seuls).
-# À copier dans /etc/caddy/Caddyfile puis : sudo systemctl reload caddy
+# À copier dans /etc/caddy/sites/refitsurface.caddy (le Caddyfile principal importe /etc/caddy/sites/*.caddy)
+# puis : sudo systemctl reload caddy
 #
 # Page de maintenance (/home/refit/app/public/maintenance.html, générée par deploy.sh) — voir README :
 #  - à la demande : fichier /home/refit/maintenance.on présent → page de maintenance (sans redémarrage) ;

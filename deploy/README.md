@@ -1,4 +1,25 @@
-# Mise en ligne sur un VPS IONOS
+# Mise en ligne sur un VPS (OVH, installé le 27/11/2026)
+
+> **Serveur en service** : VPS-2 OVHcloud, Gravelines (France), Ubuntu 26.04, IP `159.173.145.17`
+> (IPv6 `2001:41d0:305:2100::1:a289`), nom technique `vps-991ec316.vps.ovh.net`.
+> Différences avec le pas-à-pas ci-dessous, écrit pour IONOS :
+> - administration avec l'utilisateur **`ubuntu`** + `sudo` (pas de `root`) ; connexion par clé uniquement
+>   (`/etc/ssh/sshd_config.d/00-refit-securite.conf`) ; clé du PC : `C:UsersPULSE.sshid_ed25519` ;
+> - **pas de clé GitHub sur le serveur** : le PC envoie le code directement au dépôt `/home/refit/refit-surface.git`
+>   (remote git `ovh`), que `~/app` suit (étape 5 remplacée) ;
+> - **npm 11.6.2** installé sur le serveur, comme sur le PC (npm 11.19 refuse le package-lock.json) ;
+> - **Caddy multi-sites** : `/etc/caddy/Caddyfile` ne fait que `import /etc/caddy/sites/*.caddy` ; le site REFIT est
+>   `/etc/caddy/sites/refitsurface.caddy` (copie de `deploy/Caddyfile`). Un autre projet = un autre fichier dans ce dossier,
+>   son propre utilisateur Linux et son propre port.
+> - Variables : `/home/refit/app/.env.production` (droits 600), copie de `.env.local` sans les clés inutilisées,
+>   + `CLIENT_IP_HEADER=x-real-ip` et `GOOGLE_AGENDA_*`.
+>
+> **Publier** (depuis le PC) : `git push origin main` (GitHub = version nommée + sauvegarde iCloud), puis
+> `git push ovh main` et `ssh refit@159.173.145.17 "~/app/deploy/deploy.sh"`.
+
+---
+
+## Pas-à-pas d'installation (écrit pour IONOS, valable pour tout VPS Ubuntu)
 
 Le site tourne sur votre serveur, derrière **Caddy** (HTTPS automatique). La base de données et les fichiers
 restent chez **Supabase**, les e-mails chez **Resend** : rien à déménager de ce côté.
