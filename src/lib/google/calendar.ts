@@ -11,9 +11,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * Sans elles, ce module est inactif et le site fonctionne comme avant.
  */
 
-const BUSY_TIMEOUT_MS = 4000; // page publique : on n'attend pas plus (Apps Script répond en 1 à 3 s)
+const BUSY_TIMEOUT_MS = 8000; // Apps Script répond en 3 à 4 s (mesuré depuis le serveur, novembre 2026)
 const SYNC_TIMEOUT_MS = 25_000; // recopie en arrière-plan : le script crée les événements un par un
-const BUSY_TTL_MS = 60_000; // heures occupées gardées 60 s : une rafale de visites ne fait qu'un appel
+const BUSY_TTL_MS = 60_000; // au-delà de 60 s, les heures occupées sont redemandées… en arrière-plan
+const BUSY_MAX_STALE_MS = 10 * 60_000; // …et servies telles quelles jusqu'à 10 min, pour qu'aucun visiteur n'attende Google
 const FAILURE_TTL_MS = 30_000; // après un échec, on ne réessaie pas avant 30 s (le script lent ne ralentit pas chaque visite)
 // Fenêtre de recopie : 3 ans en arrière (durée de conservation annoncée : une suppression sur le site est répercutée,
 // et le script efface ses propres événements plus anciens), 6 mois en avant
@@ -48,7 +49,7 @@ async function call<T>(c: Config, action: string, payload: Record<string, unknow
   } catch {
     throw new Error("réponse illisible : vérifiez que le script est déployé en « Application Web », accès « Tout le monde »");
   }
-  if (!data.ok) throw new Error(data.error === "unauthorized" ? "code secret différent entre Vercel et le script" : (data.error ?? "erreur du script"));
+  if (!data.ok) throw new Error(data.error === "unauthorized" ? "code secret différent entre le site et le script" : (data.error ?? "erreur du script"));
   return data;
 }
 
@@ -58,18 +59,28 @@ let busyInFlight: Promise<Busy> | null = null;
 
 /**
  * Plages occupées de l'agenda Google (hors événements recopiés depuis le site), en millisecondes [début, fin].
- * `fresh` : ignore le cache (validation d'une réservation). En cas d'erreur : liste vide + journal ; les créneaux
- * restent calculés sur le planning du site et la panne s'affiche sur la page Planning (getGoogleCalendarStatus).
+ * Les visiteurs reçoivent la dernière réponse connue (moins de 10 min) pendant qu'une nouvelle est demandée en
+ * arrière-plan : seul le tout premier appel attend Google. `fresh` : interroge Google et attend la réponse
+ * (validation d'une réservation). En cas d'erreur : liste vide + journal ; les créneaux restent calculés sur le
+ * planning du site et la panne s'affiche sur la page Planning (getGoogleCalendarStatus).
  */
 export async function getGoogleBusy(from: Date, to: Date, { fresh = false } = {}): Promise<Busy> {
   const c = config();
   if (!c) return [];
   const cached = busyCache;
-  if (!fresh && cached && Date.now() - cached.at < BUSY_TTL_MS && cached.from <= from.getTime() && cached.to >= to.getTime()) {
+  const covers = cached && cached.from <= from.getTime() && cached.to >= to.getTime();
+  const age = cached ? Date.now() - cached.at : Infinity;
+  if (!fresh && covers && age < BUSY_TTL_MS) return cached.busy;
+  if (!fresh && covers && age < BUSY_MAX_STALE_MS) {
+    if (Date.now() - lastFailureAt >= FAILURE_TTL_MS) void requestBusy(c, from, to); // actualisation en arrière-plan
     return cached.busy;
   }
   if (!fresh && Date.now() - lastFailureAt < FAILURE_TTL_MS) return [];
-  // Une seule demande à la fois : les visiteurs simultanés attendent la même réponse
+  return requestBusy(c, from, to);
+}
+
+/** Demande les heures occupées à Google ; une seule demande à la fois, partagée par les appels simultanés. */
+function requestBusy(c: Config, from: Date, to: Date): Promise<Busy> {
   busyInFlight ??= call<{ busy: Busy }>(c, "busy", { from: from.toISOString(), to: to.toISOString() })
     .then(({ busy }) => {
       busyCache = { at: Date.now(), from: from.getTime(), to: to.getTime(), busy };

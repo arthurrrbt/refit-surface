@@ -2,5 +2,7 @@
 # Chaque publication du site (envoi de main) devient une version nommée V<n>, enregistrée dans iCloud.
 # Activé par : git config core.hooksPath .githooks
 # Un échec de l'enregistrement ne bloque jamais la publication.
+# Seul l'envoi vers GitHub (origin) est une publication : l'envoi vers le serveur (remote « ovh ») n'en crée pas.
+[ "$1" = "origin" ] || exit 0
 node scripts/version-publiee.mjs || echo "Attention : la version n'a pas pu être enregistrée (la publication continue)."
 exit 0
