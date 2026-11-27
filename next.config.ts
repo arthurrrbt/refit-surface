@@ -37,6 +37,17 @@ const nextConfig: NextConfig = {
   // Serveur autonome (.next/standalone) pour l'hébergement sur VPS
   output: "standalone",
   poweredByHeader: false,
+  // Ancienne adresse Vercel : redirigée vers le domaine officiel (pas de site en double pour Google)
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "refit-surface.vercel.app" }],
+        destination: "https://www.refitsurface.fr/:path*",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

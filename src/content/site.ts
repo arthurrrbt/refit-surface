@@ -24,11 +24,10 @@ export const site = {
   // Liens simples vers vos réseaux (aucun traceur) : ajoutez-les ici, ex. { label: "Instagram", url: "https://…" }.
   social: [] as { label: string; url: string }[],
   /**
-   * Tant que l'entreprise n'est pas immatriculée et les mentions complétées, le site reste
-   * hors des moteurs de recherche et des agents IA (robots.txt + balise noindex).
-   * Passez à true au lancement.
+   * Site ouvert aux moteurs de recherche et aux agents IA (robots.txt, sitemap, llms.txt, pas de noindex).
+   * Lancé le 27/11/2026 à la demande du gérant. Repasser à false referme le site aux robots.
    */
-  launched: false,
+  launched: true,
 };
 
 export const hasPhone = /\d{6,}/.test(site.phone.replace(/\s/g, ""));
