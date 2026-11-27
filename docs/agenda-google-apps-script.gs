@@ -74,6 +74,11 @@ function sync_(cal, body) {
     Object.keys(existing).forEach(function (id) {
       if (!wanted[id]) existing[id].forEach(function (ev) { ev.deleteEvent(); deleted++; });
     });
+    // Conservation : les événements créés par le site, plus anciens que la fenêtre (3 ans), sont effacés
+    const from = new Date(body.from);
+    cal.getEvents(new Date(from.getTime() - 365 * 86400000), from).forEach(function (ev) {
+      if (ev.getTag(TAG) && ev.getEndTime().getTime() < from.getTime()) { ev.deleteEvent(); deleted++; }
+    });
     return { ok: true, created: created, updated: updated, deleted: deleted };
   } finally {
     lock.releaseLock();

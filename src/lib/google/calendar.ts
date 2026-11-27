@@ -11,10 +11,15 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * Sans elles, ce module est inactif et le site fonctionne comme avant.
  */
 
-const TIMEOUT_MS = 8000; // Apps Script répond en 1 à 3 s, parfois plus au premier appel
+const BUSY_TIMEOUT_MS = 4000; // page publique : on n'attend pas plus (Apps Script répond en 1 à 3 s)
+const SYNC_TIMEOUT_MS = 25_000; // recopie en arrière-plan : le script crée les événements un par un
 const BUSY_TTL_MS = 60_000; // heures occupées gardées 60 s : une rafale de visites ne fait qu'un appel
-const SYNC_PAST_DAYS = 1;
+const FAILURE_TTL_MS = 30_000; // après un échec, on ne réessaie pas avant 30 s (le script lent ne ralentit pas chaque visite)
+// Fenêtre de recopie : 3 ans en arrière (durée de conservation annoncée : une suppression sur le site est répercutée,
+// et le script efface ses propres événements plus anciens), 6 mois en avant
+const SYNC_PAST_DAYS = 3 * 365;
 const SYNC_FUTURE_DAYS = 180;
+const SYNC_MAX_EVENTS = 1000;
 
 type Config = { url: string; secret: string };
 type Busy = [number, number][];
@@ -26,13 +31,13 @@ function config(): Config | null {
 }
 
 /** Appel du script : le code secret part dans le corps (jamais dans l'URL). Lève une erreur lisible. */
-async function call<T>(c: Config, action: string, payload: Record<string, unknown> = {}): Promise<T> {
+async function call<T>(c: Config, action: string, payload: Record<string, unknown> = {}, timeoutMs = BUSY_TIMEOUT_MS): Promise<T> {
   const res = await fetch(c.url, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" }, // évite la pré-requête que Apps Script ne gère pas
     body: JSON.stringify({ secret: c.secret, action, ...payload }),
     redirect: "follow", // Apps Script répond par une redirection vers le résultat
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
     cache: "no-store",
   });
   if (!res.ok) throw new Error(`le script Google a répondu ${res.status}`);
@@ -48,6 +53,8 @@ async function call<T>(c: Config, action: string, payload: Record<string, unknow
 }
 
 let busyCache: { at: number; from: number; to: number; busy: Busy } | null = null;
+let lastFailureAt = 0;
+let busyInFlight: Promise<Busy> | null = null;
 
 /**
  * Plages occupées de l'agenda Google (hors événements recopiés depuis le site), en millisecondes [début, fin].
@@ -61,14 +68,20 @@ export async function getGoogleBusy(from: Date, to: Date, { fresh = false } = {}
   if (!fresh && cached && Date.now() - cached.at < BUSY_TTL_MS && cached.from <= from.getTime() && cached.to >= to.getTime()) {
     return cached.busy;
   }
-  try {
-    const { busy } = await call<{ busy: Busy }>(c, "busy", { from: from.toISOString(), to: to.toISOString() });
-    busyCache = { at: Date.now(), from: from.getTime(), to: to.getTime(), busy };
-    return busy;
-  } catch (error) {
-    console.error("getGoogleBusy", error instanceof Error ? error.message : error);
-    return [];
-  }
+  if (!fresh && Date.now() - lastFailureAt < FAILURE_TTL_MS) return [];
+  // Une seule demande à la fois : les visiteurs simultanés attendent la même réponse
+  busyInFlight ??= call<{ busy: Busy }>(c, "busy", { from: from.toISOString(), to: to.toISOString() })
+    .then(({ busy }) => {
+      busyCache = { at: Date.now(), from: from.getTime(), to: to.getTime(), busy };
+      return busy;
+    })
+    .catch((error) => {
+      lastFailureAt = Date.now();
+      console.error("getGoogleBusy", error instanceof Error ? error.message : error);
+      return [] as Busy;
+    })
+    .finally(() => (busyInFlight = null));
+  return busyInFlight;
 }
 
 /** État du branchement, pour la page Planning de l'espace gérant. */
@@ -87,7 +100,7 @@ export async function getGoogleCalendarStatus(): Promise<{ state: "off" } | { st
 const clean = (text: string) => text.replace(/[<>]/g, "").slice(0, 300);
 
 /**
- * Recopie le planning du site (de la veille à 6 mois) dans l'agenda Google. Le script fait le rapprochement :
+ * Recopie le planning du site (3 ans en arrière, 6 mois en avant) dans l'agenda Google. Le script fait le rapprochement :
  * il crée, déplace ou supprime les événements qu'il a lui-même créés, sans toucher aux autres.
  * Minimisation : titre et lieu seulement (ni téléphone, ni e-mail, ni notes). Ne lève jamais d'erreur.
  * À appeler après chaque modification du planning (via after()).
@@ -102,8 +115,11 @@ export async function syncPlanningToGoogle(): Promise<{ ok: true; count: number 
       .from("events")
       .select("id, title, starts_at, ends_at, location")
       .gte("ends_at", from.toISOString())
-      .lte("starts_at", to.toISOString());
+      .lte("starts_at", to.toISOString())
+      .limit(SYNC_MAX_EVENTS + 1);
     if (error) throw error;
+    // Liste peut-être tronquée : on n'envoie rien plutôt que de laisser le script supprimer des événements à tort
+    if ((data ?? []).length > SYNC_MAX_EVENTS) throw new Error(`plus de ${SYNC_MAX_EVENTS} événements à recopier`);
     const events = (data ?? []).map((e) => ({
       id: e.id,
       title: clean(`REFIT · ${e.title || "Planning"}`),
@@ -111,7 +127,8 @@ export async function syncPlanningToGoogle(): Promise<{ ok: true; count: number 
       end: e.ends_at,
       location: e.location ? clean(e.location) : "",
     }));
-    await call(c, "sync", { from: from.toISOString(), to: to.toISOString(), events });
+    await call(c, "sync", { from: from.toISOString(), to: to.toISOString(), events }, SYNC_TIMEOUT_MS);
+    busyCache = null;
     return { ok: true, count: events.length };
   } catch (error) {
     const message = error instanceof Error ? error.message : "erreur inconnue";
