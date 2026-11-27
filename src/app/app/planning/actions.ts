@@ -1,10 +1,12 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { EVENT_KINDS, eventKindLabels } from "@/lib/booking/config";
 import { parisToUtc } from "@/lib/booking/time";
+import { syncPlanningToGoogle } from "@/lib/google/calendar";
 import { createClient } from "@/lib/supabase/server";
 
 export type EventFormState = { error?: string; ok?: boolean };
@@ -38,6 +40,7 @@ export async function addEvent(_prev: EventFormState, formData: FormData): Promi
     notes: e.notes || null,
   });
   if (error) return { error: "Enregistrement impossible." };
+  after(syncPlanningToGoogle); // recopie dans l'agenda Google, si branché
   refresh();
   return { ok: true };
 }
@@ -49,5 +52,15 @@ export async function deleteEvent(formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.from("events").delete().eq("id", id.data);
   if (error) throw error;
+  after(syncPlanningToGoogle);
   refresh();
+}
+
+export type SyncState = { message?: string; error?: string };
+
+/** Bouton « Synchroniser maintenant » : recopie tout le planning dans l'agenda Google. */
+export async function syncGoogleNow(): Promise<SyncState> {
+  await requireUser();
+  const result = await syncPlanningToGoogle();
+  return result.ok ? { message: `Agenda Google à jour (${result.count} événement${result.count > 1 ? "s" : ""}).` } : { error: result.error };
 }

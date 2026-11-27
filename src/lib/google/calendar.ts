@@ -1,92 +1,58 @@
 import "server-only";
-import { createSign } from "node:crypto";
 import { env } from "@/lib/env";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
- * Agenda Google du gérant, via un compte de service (aucun mot de passe Google stocké).
- * Le gérant partage son agenda avec l'adresse du compte de service :
- *   - « Voir uniquement les disponibilités » → le site retire ses heures occupées des créneaux proposés ;
- *   - « Modifier les événements » + GOOGLE_CALENDAR_WRITE=1 → chaque rendez-vous pris en ligne s'inscrit dans l'agenda.
- * Sans les variables GOOGLE_*, tout ce module est inactif et le site fonctionne comme avant.
- * Guide : docs/agenda-google.md
+ * Agenda Google du gérant, via un petit script Google Apps Script déployé dans SON compte Google
+ * (gratuit, sans Google Cloud ni clé). Code du script : docs/agenda-google-apps-script.gs ; guide : docs/agenda-google.md.
+ *   - le planning du site est recopié instantanément dans l'agenda (création, modification, suppression) ;
+ *   - les heures occupées de l'agenda sont retirées des créneaux proposés en ligne.
+ * Variables : GOOGLE_AGENDA_URL (adresse /exec du script) et GOOGLE_AGENDA_SECRET (même code que dans le script).
+ * Sans elles, ce module est inactif et le site fonctionne comme avant.
  */
 
-const TOKEN_URL = "https://oauth2.googleapis.com/token";
-const API = "https://www.googleapis.com/calendar/v3";
-const TIMEOUT_MS = 4000;
-// Lecture des disponibilités + écriture d'événements uniquement (pas de gestion des agendas ni des partages)
-const SCOPES = "https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.events";
-// Les heures occupées sont gardées 60 s : une rafale de visites (ou un robot) ne fait qu'un appel à Google
-const BUSY_TTL_MS = 60_000;
+const TIMEOUT_MS = 8000; // Apps Script répond en 1 à 3 s, parfois plus au premier appel
+const BUSY_TTL_MS = 60_000; // heures occupées gardées 60 s : une rafale de visites ne fait qu'un appel
+const SYNC_PAST_DAYS = 1;
+const SYNC_FUTURE_DAYS = 180;
 
-type Config = { email: string; key: string; calendarId: string };
+type Config = { url: string; secret: string };
 type Busy = [number, number][];
 
 function config(): Config | null {
-  const email = env("GOOGLE_SERVICE_ACCOUNT_EMAIL");
-  // Clé privée PEM collée sur une ligne dans l'hébergeur : les retours à la ligne y sont écrits « \n »
-  const key = env("GOOGLE_SERVICE_ACCOUNT_KEY")?.replace(/\\n/g, "\n");
-  const calendarId = env("GOOGLE_CALENDAR_ID");
-  return email && key && calendarId ? { email, key, calendarId } : null;
+  const url = env("GOOGLE_AGENDA_URL");
+  const secret = env("GOOGLE_AGENDA_SECRET");
+  return url && secret && url.startsWith("https://script.google.com/") ? { url, secret } : null;
 }
 
-const writeEnabled = () => env("GOOGLE_CALENDAR_WRITE") === "1";
-const b64url = (input: string | Buffer) => Buffer.from(input).toString("base64url");
-
-// Jeton d'accès (valable 1 h) gardé en mémoire ; une seule demande en cours à la fois
-let token: { value: string; expiresAt: number } | null = null;
-let tokenRequest: Promise<string> | null = null;
-
-function accessToken(c: Config): Promise<string> {
-  if (token && token.expiresAt > Date.now() + 5 * 60_000) return Promise.resolve(token.value);
-  tokenRequest ??= requestToken(c).finally(() => (tokenRequest = null));
-  return tokenRequest;
-}
-
-async function requestToken(c: Config): Promise<string> {
-  const now = Math.floor(Date.now() / 1000);
-  const header = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
-  const claims = b64url(JSON.stringify({ iss: c.email, scope: SCOPES, aud: TOKEN_URL, iat: now, exp: now + 3600 }));
-  const signature = createSign("RSA-SHA256").update(`${header}.${claims}`).sign(c.key);
-  const res = await fetch(TOKEN_URL, {
+/** Appel du script : le code secret part dans le corps (jamais dans l'URL). Lève une erreur lisible. */
+async function call<T>(c: Config, action: string, payload: Record<string, unknown> = {}): Promise<T> {
+  const res = await fetch(c.url, {
     method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-      assertion: `${header}.${claims}.${b64url(signature)}`,
-    }),
+    headers: { "Content-Type": "text/plain;charset=utf-8" }, // évite la pré-requête que Apps Script ne gère pas
+    body: JSON.stringify({ secret: c.secret, action, ...payload }),
+    redirect: "follow", // Apps Script répond par une redirection vers le résultat
     signal: AbortSignal.timeout(TIMEOUT_MS),
+    cache: "no-store",
   });
-  if (!res.ok) throw new Error(`Jeton Google refusé (${res.status})`);
-  const data = (await res.json()) as { access_token: string; expires_in: number };
-  token = { value: data.access_token, expiresAt: Date.now() + data.expires_in * 1000 };
-  return data.access_token;
-}
-
-/** Appel freeBusy brut : lève une erreur lisible si l'agenda n'est pas joignable ou pas partagé. */
-async function fetchBusy(c: Config, from: Date, to: Date): Promise<Busy> {
-  const res = await fetch(`${API}/freeBusy`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${await accessToken(c)}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ timeMin: from.toISOString(), timeMax: to.toISOString(), items: [{ id: c.calendarId }] }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  if (!res.ok) throw new Error(`Google a répondu ${res.status}`);
-  const data = (await res.json()) as {
-    calendars: Record<string, { busy?: { start: string; end: string }[]; errors?: { reason: string }[] }>;
-  };
-  const cal = data.calendars[c.calendarId];
-  if (cal?.errors?.length) throw new Error(`agenda non partagé avec le compte de service (${cal.errors[0].reason})`);
-  return (cal?.busy ?? []).map((b) => [new Date(b.start).getTime(), new Date(b.end).getTime()]);
+  if (!res.ok) throw new Error(`le script Google a répondu ${res.status}`);
+  const text = await res.text();
+  let data: { ok: boolean; error?: string } & T;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error("réponse illisible : vérifiez que le script est déployé en « Application Web », accès « Tout le monde »");
+  }
+  if (!data.ok) throw new Error(data.error === "unauthorized" ? "code secret différent entre Vercel et le script" : (data.error ?? "erreur du script"));
+  return data;
 }
 
 let busyCache: { at: number; from: number; to: number; busy: Busy } | null = null;
 
 /**
- * Plages occupées de l'agenda Google entre deux dates, en millisecondes [début, fin].
- * Seules les heures sont lues (pas les titres ni les lieux). `fresh` : ignore le cache (validation d'une réservation).
- * En cas d'erreur : liste vide + journal, les créneaux restent calculés sur le planning du site ; la panne est
- * visible par le gérant sur la page Planning (getGoogleCalendarStatus).
+ * Plages occupées de l'agenda Google (hors événements recopiés depuis le site), en millisecondes [début, fin].
+ * `fresh` : ignore le cache (validation d'une réservation). En cas d'erreur : liste vide + journal ; les créneaux
+ * restent calculés sur le planning du site et la panne s'affiche sur la page Planning (getGoogleCalendarStatus).
  */
 export async function getGoogleBusy(from: Date, to: Date, { fresh = false } = {}): Promise<Busy> {
   const c = config();
@@ -96,7 +62,7 @@ export async function getGoogleBusy(from: Date, to: Date, { fresh = false } = {}
     return cached.busy;
   }
   try {
-    const busy = await fetchBusy(c, from, to);
+    const { busy } = await call<{ busy: Busy }>(c, "busy", { from: from.toISOString(), to: to.toISOString() });
     busyCache = { at: Date.now(), from: from.getTime(), to: to.getTime(), busy };
     return busy;
   } catch (error) {
@@ -106,48 +72,50 @@ export async function getGoogleBusy(from: Date, to: Date, { fresh = false } = {}
 }
 
 /** État du branchement, pour la page Planning de l'espace gérant. */
-export async function getGoogleCalendarStatus(): Promise<
-  { state: "off" } | { state: "ok"; write: boolean } | { state: "error"; message: string }
-> {
+export async function getGoogleCalendarStatus(): Promise<{ state: "off" } | { state: "ok"; calendar: string } | { state: "error"; message: string }> {
   const c = config();
   if (!c) return { state: "off" };
   try {
-    const now = new Date();
-    await fetchBusy(c, now, new Date(now.getTime() + 3600_000));
-    return { state: "ok", write: writeEnabled() };
+    const { calendar } = await call<{ calendar: string }>(c, "ping");
+    return { state: "ok", calendar };
   } catch (error) {
     return { state: "error", message: error instanceof Error ? error.message : "erreur inconnue" };
   }
 }
 
-/** Texte saisi par un client, nettoyé avant d'être affiché dans Google Agenda (pas de balises ni de lien HTML). */
+/** Texte envoyé à Google : sans balises (Google Agenda interprète un peu de HTML). */
 const clean = (text: string) => text.replace(/[<>]/g, "").slice(0, 300);
 
 /**
- * Inscrit un rendez-vous pris en ligne dans l'agenda Google (si l'écriture est activée). N'échoue jamais.
- * Minimisation : ni téléphone, ni e-mail, ni message du client chez Google — le détail reste dans l'espace gérant.
+ * Recopie le planning du site (de la veille à 6 mois) dans l'agenda Google. Le script fait le rapprochement :
+ * il crée, déplace ou supprime les événements qu'il a lui-même créés, sans toucher aux autres.
+ * Minimisation : titre et lieu seulement (ni téléphone, ni e-mail, ni notes). Ne lève jamais d'erreur.
+ * À appeler après chaque modification du planning (via after()).
  */
-export async function addGoogleEvent(event: { id: string; summary: string; start: string; end: string; location?: string }): Promise<void> {
+export async function syncPlanningToGoogle(): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
   const c = config();
-  if (!c || !writeEnabled()) return;
+  if (!c) return { ok: false, error: "agenda Google non branché" };
   try {
-    const res = await fetch(`${API}/calendars/${encodeURIComponent(c.calendarId)}/events`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${await accessToken(c)}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        summary: clean(event.summary),
-        location: event.location ? clean(event.location) : undefined,
-        description: "Rendez-vous pris sur le site. Coordonnées et message : espace gérant, page Planning.",
-        start: { dateTime: event.start, timeZone: "Europe/Paris" },
-        end: { dateTime: event.end, timeZone: "Europe/Paris" },
-        // Référence du planning du site, pour retrouver l'événement plus tard
-        extendedProperties: { private: { refitEventId: event.id } },
-      }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-    if (!res.ok) throw new Error(`insert ${res.status}`);
-    busyCache = null; // le nouveau rendez-vous doit apparaître tout de suite comme occupé
+    const from = new Date(Date.now() - SYNC_PAST_DAYS * 86_400_000);
+    const to = new Date(Date.now() + SYNC_FUTURE_DAYS * 86_400_000);
+    const { data, error } = await createAdminClient()
+      .from("events")
+      .select("id, title, starts_at, ends_at, location")
+      .gte("ends_at", from.toISOString())
+      .lte("starts_at", to.toISOString());
+    if (error) throw error;
+    const events = (data ?? []).map((e) => ({
+      id: e.id,
+      title: clean(`REFIT · ${e.title || "Planning"}`),
+      start: e.starts_at,
+      end: e.ends_at,
+      location: e.location ? clean(e.location) : "",
+    }));
+    await call(c, "sync", { from: from.toISOString(), to: to.toISOString(), events });
+    return { ok: true, count: events.length };
   } catch (error) {
-    console.error("addGoogleEvent", error instanceof Error ? error.message : error);
+    const message = error instanceof Error ? error.message : "erreur inconnue";
+    console.error("syncPlanningToGoogle", message);
+    return { ok: false, error: message };
   }
 }

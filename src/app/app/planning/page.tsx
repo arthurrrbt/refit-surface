@@ -16,6 +16,7 @@ import { EventWeather } from "../LiveData";
 import { PageHeader } from "../ModulePlaceholder";
 import { deleteEvent } from "./actions";
 import { EventForm } from "./EventForm";
+import { SyncGoogleButton } from "./SyncGoogleButton";
 
 export const metadata: Metadata = { title: "Planning" };
 
@@ -143,15 +144,17 @@ async function Planning() {
       <section className="rounded-sm bg-paper p-5 text-sm shadow-sm">
         <h2 className="font-display font-semibold">Agenda Google</h2>
         <p className="mt-2 text-ink/70">
-          {google.state === "off" && "Non branché : les créneaux en ligne ne tiennent compte que de ce planning (guide : docs/agenda-google.md)."}
+          {google.state === "off" &&
+            "Non branché : les créneaux en ligne ne tiennent compte que de ce planning (guide : docs/agenda-google.md, gratuit, sans Google Cloud)."}
           {google.state === "ok" &&
-            `Branché : vos heures occupées sont retirées des créneaux proposés${google.write ? ", et les rendez-vous pris en ligne s'inscrivent dans l'agenda" : ""}.`}
+            `Branché à « ${google.calendar} » : ce planning y est recopié à chaque modification, et vos heures occupées dans Google sont retirées des créneaux proposés en ligne.`}
           {google.state === "error" && (
             <span className="font-semibold text-red-700">
               Erreur : {google.message}. Les créneaux en ligne ne tiennent plus compte de votre agenda Google.
             </span>
           )}
         </p>
+        {google.state !== "off" && <SyncGoogleButton />}
       </section>
     </div>
   );

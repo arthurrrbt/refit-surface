@@ -3,11 +3,13 @@
 import { randomBytes } from "node:crypto";
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { addDays, parisToUtc, weekday } from "@/lib/booking/time";
 import { GALLERY_TAG } from "@/lib/gallery";
 import { slugify } from "@/lib/gallery-shared";
+import { syncPlanningToGoogle } from "@/lib/google/calendar";
 import { createJobFromQuote } from "@/lib/jobs/create";
 import { createClient } from "@/lib/supabase/server";
 
@@ -68,6 +70,7 @@ export async function scheduleJob(_prev: JobActionState, formData: FormData): Pr
     })),
   );
   if (error) return { error: "Ajout au planning impossible." };
+  after(syncPlanningToGoogle); // poses recopiées dans l'agenda Google, si branché
 
   await supabase
     .from("jobs")

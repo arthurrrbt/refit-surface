@@ -151,9 +151,9 @@ export default function ConfidentialitePage() {
             <tr>
               <td>Google Ireland Ltd / Google LLC (Google Agenda)</td>
               <td>
-                Agenda du gérant : date et heure de votre rendez-vous, votre nom ou celui de votre établissement et
-                l&apos;adresse du rendez-vous (ni téléphone, ni e-mail, ni message), conservés jusqu&apos;à 3 ans après le
-                rendez-vous
+                Agenda du gérant : date et heure de votre rendez-vous ou de la pose, votre nom ou celui de votre
+                établissement et l&apos;adresse d&apos;intervention (ni téléphone, ni e-mail, ni message), conservés
+                jusqu&apos;à 3 ans après l&apos;intervention
               </td>
               <td>Union européenne et États-Unis</td>
               <td>Data Privacy Framework UE–États-Unis et clauses contractuelles types</td>
