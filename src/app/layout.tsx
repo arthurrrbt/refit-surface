@@ -27,7 +27,14 @@ export const metadata: Metadata = {
   // Avant le lancement, aucune page n'est indexée (voir site.launched)
   ...(site.launched ? {} : { robots: { index: false, follow: false } }),
   openGraph: baseOpenGraph,
+  // Déclarer `icons` remplace l'icône automatique (app/icon.svg) : toutes les icônes sont donc listées ici,
+  // sinon Google n'en trouve aucune et affiche un globe à côté du site dans les résultats.
   icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
     apple: "/icons/apple-touch-icon.png",
   },
   appleWebApp: {
