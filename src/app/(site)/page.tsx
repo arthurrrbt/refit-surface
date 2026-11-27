@@ -10,6 +10,7 @@ import { WhyRefitSection } from "@/components/site/WhyRefitSection";
 import { ButtonLink } from "@/components/ui/Button";
 import { heroExample, saintMalo, universCardPhoto, videoCarousel } from "@/content/media";
 import { site } from "@/content/site";
+import arnaudBiet from "@/assets/media/arnaud-biet.jpg";
 import { ldScript, organizationLd, websiteLd } from "@/lib/seo/jsonld";
 import { baseOpenGraph } from "@/lib/seo/metadata";
 import { univers, type UniversSlug } from "@/content/univers";
@@ -188,13 +189,30 @@ export default function HomePage() {
           <div>
             <p className="eyebrow">Qui pose&nbsp;?</p>
             <h2 className="mt-3 font-display text-2xl font-medium tracking-tight text-balance sm:text-4xl">
-              Un seul interlocuteur, de la visite à la pose
+              Un artisan qui s&apos;engage sur chaque chantier
             </h2>
-            <p className="mt-5 max-w-2xl text-lg leading-relaxed text-paper/75">
-              {site.name} est l&apos;entreprise de {site.manager}, poseur installé à {site.city}. Il vient voir vos surfaces,
-              établit le devis et réalise la pose&nbsp;: vous gardez le même interlocuteur du premier rendez-vous à la fin
-              du chantier.
-            </p>
+            <div className="mt-8 flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-8">
+              {/* Le visage de l'entreprise : une personne identifiée rassure plus qu'un logo */}
+              <figure className="flex shrink-0 items-center gap-4 sm:flex-col sm:items-center sm:gap-3">
+                <Image
+                  src={arnaudBiet}
+                  alt={`${site.manager}, fondateur de ${site.name}`}
+                  width={128}
+                  height={128}
+                  placeholder="blur"
+                  className="size-24 rounded-full object-cover ring-2 ring-accent/70 ring-offset-4 ring-offset-ink-2 sm:size-32"
+                />
+                <figcaption className="sm:text-center">
+                  <span className="block font-display font-medium">{site.manager}</span>
+                  <span className="block text-sm text-stone">Fondateur · poseur</span>
+                </figcaption>
+              </figure>
+              <p className="max-w-2xl text-lg leading-relaxed text-paper/75">
+                {site.name}, c&apos;est {site.manager}, poseur certifié Cover Styl&apos; installé à {site.city}. Il vous
+                conseille sur les finitions, établit un devis clair et réalise lui-même une pose soignée et propre, sans
+                démolition. Vous gardez le même interlocuteur du début à la fin.
+              </p>
+            </div>
           </div>
           <ul className="space-y-4">
             {site.certifications.map((c) => (
