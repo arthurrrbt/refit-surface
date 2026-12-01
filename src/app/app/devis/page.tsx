@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ChevronRight, FileText, Package, Settings } from "lucide-react";
+import { ChevronRight, FileText, Package, Plus, Settings } from "lucide-react";
 import { contactName } from "@/lib/leads";
 import { listQuotes } from "@/lib/quotes/data";
 import { euro } from "@/lib/quotes/pricing";
@@ -16,8 +16,11 @@ const dateFr = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short"
 export default function QuotesPage() {
   return (
     <>
-      <PageHeader title="Devis">Créez un devis depuis la fiche d&apos;un prospect.</PageHeader>
+      <PageHeader title="Devis">Créez un devis pour un nouveau client, ou depuis la fiche d&apos;un prospect.</PageHeader>
       <div className="flex flex-wrap gap-2 px-4 pt-4 sm:px-8">
+        <Link href="/app/devis/nouveau" className="inline-flex items-center gap-2 rounded-sm bg-ink px-3 py-2 text-sm font-semibold text-paper hover:bg-ink-3">
+          <Plus className="size-4" /> Nouveau devis
+        </Link>
         <Link href="/app/catalogue" className="inline-flex items-center gap-2 rounded-sm border border-ink/15 bg-paper px-3 py-2 text-sm font-semibold">
           <Package className="size-4" /> Catalogue
         </Link>
@@ -41,7 +44,8 @@ async function QuoteList() {
           <FileText className="size-8 text-ink/30" />
           <p className="mt-3">Aucun devis pour l&apos;instant.</p>
           <p className="mt-1 text-sm">
-            Ouvrez un <Link href="/app/prospects" className="underline">prospect</Link> puis « Créer un devis ».
+            <Link href="/app/devis/nouveau" className="underline">Créez un nouveau devis</Link>, ou ouvrez un{" "}
+            <Link href="/app/prospects" className="underline">prospect</Link> puis « Créer un devis ».
           </p>
         </div>
       </div>

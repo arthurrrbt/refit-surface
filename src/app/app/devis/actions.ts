@@ -23,6 +23,11 @@ const universTitles: Record<string, string> = {
 export async function createQuoteFromLead(formData: FormData) {
   await requireUser();
   const leadId = z.uuid().parse(formData.get("lead_id"));
+  redirect(`/app/devis/${await draftQuoteForLead(leadId)}`);
+}
+
+/** Brouillon de devis pour un prospect : une ligne par surface déclarée, puis main d'œuvre et déplacement. */
+async function draftQuoteForLead(leadId: string): Promise<string> {
   const supabase = await createClient();
   const [{ data: lead }, { data: settings }] = await Promise.all([
     supabase.from("leads").select("id, contact_id, univers, surfaces").eq("id", leadId).single(),
@@ -58,7 +63,74 @@ export async function createQuoteFromLead(formData: FormData) {
     ...(s.travel_fee > 0 ? [{ kind: "deplacement" as const, description: "", amount: s.travel_fee }] : []),
   ];
   await writeLines(quote.id, inputs, s, new Map());
-  redirect(`/app/devis/${quote.id}`);
+  return quote.id as string;
+}
+
+export type NewQuoteState = { error?: string };
+
+const optional = (max: number) => z.string().trim().max(max).optional();
+const newQuoteSchema = z
+  .object({
+    kind: z.enum(["particulier", "professionnel"]),
+    company: optional(120),
+    first_name: optional(80),
+    last_name: optional(80),
+    email: z.union([z.email("Adresse e-mail invalide."), z.literal("")]).optional(),
+    phone: optional(30),
+    address: optional(200),
+    postal_code: optional(10),
+    city: optional(80),
+    univers: z.enum(["home", "glass", "pro", "boat", "van"], { message: "Choisissez l'univers du projet." }),
+    source: z.enum(["telephone", "recommandation", "prospection", "salon", "site", "autre"]),
+  })
+  .refine((c) => Boolean(c.last_name || c.company), { message: "Indiquez au moins le nom du client ou de l'établissement." });
+
+/**
+ * Nouveau devis sans passer par une demande du site (client qui appelle, recommandation, salon…) :
+ * crée ou retrouve le contact (par e-mail), crée le prospect correspondant, puis ouvre le devis brouillon.
+ * Un contact existant n'est jamais écrasé : seuls ses champs vides sont complétés.
+ */
+export async function createQuoteDirect(_prev: NewQuoteState, formData: FormData): Promise<NewQuoteState> {
+  await requireUser();
+  const parsed = newQuoteSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Formulaire incomplet." };
+  const c = parsed.data;
+  const supabase = await createClient();
+  const fields = {
+    kind: c.kind,
+    company: c.company || null,
+    first_name: c.first_name || null,
+    last_name: c.last_name || null,
+    phone: c.phone || null,
+    address: c.address || null,
+    postal_code: c.postal_code || null,
+    city: c.city || null,
+  };
+
+  let contactId: string | null = null;
+  const email = c.email ? c.email.toLowerCase() : null;
+  if (email) {
+    const { data: existing } = await supabase.from("contacts").select("*").eq("email", email).order("created_at").limit(1).maybeSingle();
+    if (existing) {
+      contactId = existing.id;
+      const blanks = Object.fromEntries(Object.entries(fields).filter(([k, v]) => v && !existing[k]));
+      if (Object.keys(blanks).length) await supabase.from("contacts").update(blanks).eq("id", existing.id);
+    }
+  }
+  if (!contactId) {
+    const { data, error } = await supabase.from("contacts").insert({ ...fields, email, source: c.source }).select("id").single();
+    if (error) return { error: "Création du client impossible." };
+    contactId = data.id;
+  }
+
+  const { data: lead, error: leadError } = await supabase
+    .from("leads")
+    .insert({ contact_id: contactId, univers: c.univers, status: "qualifie", source: c.source })
+    .select("id")
+    .single();
+  if (leadError) return { error: "Création du prospect impossible." };
+
+  redirect(`/app/devis/${await draftQuoteForLead(lead.id)}`);
 }
 
 const lineSchema = z.discriminatedUnion("kind", [
