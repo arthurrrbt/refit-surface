@@ -14,13 +14,13 @@ www.refitsurface.fr {
 		-Server
 	}
 
-	# Maintenance à la demande. L'espace gérant, la connexion et l'API restent accessibles.
+	# Maintenance à la demande. L'espace gérant, la connexion, l'API et le connecteur Claude (/oauth, /.well-known) restent accessibles.
 	@maintenance {
 		file {
 			root /home/refit
 			try_files maintenance.on
 		}
-		not path /app /app/* /connexion /connexion/* /api/* /_next/*
+		not path /app /app/* /connexion /connexion/* /api/* /_next/* /oauth/* /.well-known/*
 	}
 	handle @maintenance {
 		root * /home/refit/app/public

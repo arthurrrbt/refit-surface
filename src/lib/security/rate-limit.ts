@@ -15,6 +15,7 @@ export const LIMITS = {
   jeton: { max: 60, windowSeconds: 60 * 60 }, // renouvellement des jetons de l'application mobile
   connexionCompte: { max: 20, windowSeconds: 60 * 60 }, // échecs de connexion de l'application, par compte (toutes IP confondues)
   photosMobile: { max: 60, windowSeconds: 60 * 60 }, // photos de chantier envoyées par l'application
+  oauth: { max: 300, windowSeconds: 60 * 60 }, // jetons du connecteur Claude (requêtes venant des serveurs d'Anthropic, IP partagées)
 } as const;
 
 export type LimitedAction = keyof typeof LIMITS;

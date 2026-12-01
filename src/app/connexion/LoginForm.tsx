@@ -7,11 +7,13 @@ import { signIn, type SignInState } from "./actions";
 const field =
   "mt-2 block w-full rounded-sm border border-line bg-ink px-4 py-3 text-paper placeholder:text-paper/30 focus:border-accent focus:outline-none";
 
-export function LoginForm() {
+/** next : page interne où revenir après connexion (ex. autorisation du connecteur Claude). */
+export function LoginForm({ next }: { next?: string }) {
   const [state, action, pending] = useActionState<SignInState, FormData>(signIn, {});
 
   return (
     <form action={action} className="space-y-5">
+      {next && <input type="hidden" name="next" value={next} />}
       <label className="block">
         <span className="eyebrow">E-mail</span>
         <input name="email" type="email" autoComplete="email" required className={field} />

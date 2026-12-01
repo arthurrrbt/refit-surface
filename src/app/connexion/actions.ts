@@ -25,5 +25,9 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) return { error: "Identifiants incorrects." };
 
-  redirect("/app");
+  // Retour vers la page d'autorisation du connecteur Claude si la connexion a été demandée par elle
+  // (chemin interne uniquement : jamais une adresse externe, pour éviter les redirections piégées)
+  const next = formData.get("next");
+  const safeNext = typeof next === "string" && next.startsWith("/oauth/authorize?") && !next.includes("//") && !next.includes("\\");
+  redirect(safeNext ? next : "/app");
 }

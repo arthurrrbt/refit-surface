@@ -147,7 +147,10 @@ export default function ConfidentialitePage() {
             </tr>
             <tr>
               <td>Resend (États-Unis)</td>
-              <td>Envoi automatique de l&apos;e-mail de confirmation de votre demande de devis (adresse e-mail, prénom, récapitulatif de la demande)</td>
+              <td>
+                Envoi automatique des e-mails de confirmation de votre demande de devis ou de votre rendez-vous (adresse
+                e-mail, prénom, récapitulatif de la demande ou date et adresse du rendez-vous)
+              </td>
               <td>Envoi depuis l&apos;Union européenne (Irlande) ; société américaine</td>
               <td>Accord de traitement des données (DPA) avec clauses contractuelles types et Data Privacy Framework UE–États-Unis</td>
             </tr>
@@ -181,7 +184,11 @@ export default function ConfidentialitePage() {
             </tr>
             <tr>
               <td>Anthropic PBC (États-Unis)</td>
-              <td>Analyse des demandes par IA (voir ci-dessus)</td>
+              <td>
+                Analyse des demandes par IA (voir ci-dessus) et assistant Claude du gérant, qui consulte à sa demande le
+                planning, les demandes, devis, factures et chantiers (nom, ville, adresse d&apos;intervention ; ni
+                téléphone ni e-mail)
+              </td>
               <td>États-Unis</td>
               <td>Clauses contractuelles types de la Commission européenne (accord de traitement des données)</td>
             </tr>

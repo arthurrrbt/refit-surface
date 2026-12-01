@@ -52,10 +52,13 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       // Espaces privés : jamais indexés, même si une adresse est citée ailleurs (le Disallow de robots.txt ne suffit pas)
-      ...["/app/:path*", "/app", "/connexion", "/api/:path*", "/signature/:path*", "/facture/:path*"].map((source) => ({
+      ...["/app/:path*", "/app", "/connexion", "/api/:path*", "/signature/:path*", "/facture/:path*", "/oauth/:path*"].map((source) => ({
         source,
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       })),
+      // Autorisation du connecteur Claude : la page peut être ouverte en fenêtre surgissante par claude.ai,
+      // qui doit garder le lien avec elle (COOP assoupli ici seulement ; anti-cadre « frame-ancestors » inchangé)
+      { source: "/oauth/:path*", headers: [{ key: "Cross-Origin-Opener-Policy", value: "unsafe-none" }] },
       // CSP sur les pages, pas sur les PDF (le lecteur PDF du navigateur la supporte mal)
       { source: "/:path((?!.*/pdf$|facture/).*)", headers: [{ key: "Content-Security-Policy", value: csp }] },
     ];

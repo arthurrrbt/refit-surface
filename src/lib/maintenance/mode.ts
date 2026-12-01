@@ -7,7 +7,8 @@ export function maintenanceEnabled() {
 
 // Toujours accessibles pendant la maintenance : espace gérant, connexion, API (application mobile, agents,
 // planning Outlook) et l'aperçu de la page elle-même.
-const ALWAYS_OPEN = [/^\/app(\/|$)/, /^\/connexion(\/|$)/, /^\/api\//, /^\/maintenance$/];
+// + connecteur Claude : autorisation (/oauth) et documents de découverte (/.well-known).
+const ALWAYS_OPEN = [/^\/app(\/|$)/, /^\/connexion(\/|$)/, /^\/api\//, /^\/maintenance$/, /^\/oauth\//, /^\/\.well-known\//];
 
 export function staysOpenDuringMaintenance(pathname: string) {
   return ALWAYS_OPEN.some((pattern) => pattern.test(pathname));
