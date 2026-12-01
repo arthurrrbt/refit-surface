@@ -19,6 +19,7 @@ import { createJob } from "../../chantiers/actions";
 import { CreateInvoiceButtons } from "../../factures/InvoiceForms";
 import { InvoiceBadge } from "../../factures/InvoiceBadge";
 import { QuoteStatusBadge } from "../QuoteStatusBadge";
+import { EmailQuote } from "../EmailQuote";
 
 export const metadata: Metadata = { title: "Devis" };
 
@@ -84,6 +85,7 @@ async function QuoteView({ params }: { params: PageProps<"/app/devis/[id]">["par
             <code className="max-w-full truncate rounded-sm bg-mist px-2 py-1.5 text-xs">{signUrl}</code>
             <CopyButton text={signUrl} />
           </div>
+          <EmailQuote quoteId={quote.id} mode="resend" />
           <div className="flex flex-wrap gap-2">
             <a
               href={mailtoHref(
@@ -91,9 +93,9 @@ async function QuoteView({ params }: { params: PageProps<"/app/devis/[id]">["par
                 `Votre devis REFIT Surface ${quote.number}`,
                 `Bonjour,\n\nVeuillez trouver votre devis ${quote.number} (${euro.format(quote.total_ttc)} TTC) à consulter et signer en ligne :\n${signUrl}\n\nJe reste à votre disposition pour toute question.\n\nArnaud Biet — REFIT Surface`,
               )}
-              className="inline-flex items-center gap-2 rounded-sm bg-ink px-3 py-2 text-sm font-semibold text-paper"
+              className="inline-flex items-center gap-2 rounded-sm border border-ink/15 px-3 py-2 text-sm font-semibold"
             >
-              <Mail className="size-4" /> Envoyer par Outlook
+              <Mail className="size-4" /> Envoyer par Outlook (sans PDF)
             </a>
             <a href={signUrl} target="_blank" className="inline-flex items-center gap-2 rounded-sm border border-ink/15 px-3 py-2 text-sm font-semibold">
               <ExternalLink className="size-4" /> Faire signer sur place
@@ -216,15 +218,18 @@ async function DraftEditor({ quote }: { quote: NonNullable<Awaited<ReturnType<ty
         vatRate={quote.vat_rate}
         depositRate={quote.deposit_rate ?? settings.deposit_rate}
       />
-      <form action={sendQuote} className="rounded-sm border border-accent/30 bg-paper p-4 shadow-sm">
-        <input type="hidden" name="id" value={quote.id} />
-        <p className="mb-3 text-sm text-ink/70">
+      <section className="space-y-3 rounded-sm border border-accent/30 bg-paper p-4 shadow-sm">
+        <p className="text-sm text-ink/70">
           Enregistrez d&apos;abord vos modifications. L&apos;émission attribue le numéro définitif, fige le PDF et crée le lien de signature.
         </p>
-        <ConfirmSubmit tone="primary" message="Émettre ce devis ? Il sera numéroté et ne pourra plus être modifié sans repasser en brouillon.">
-          Émettre et préparer la signature
-        </ConfirmSubmit>
-      </form>
+        <EmailQuote quoteId={quote.id} mode="issue" />
+        <form action={sendQuote} className="border-t border-ink/10 pt-3">
+          <input type="hidden" name="id" value={quote.id} />
+          <ConfirmSubmit message="Émettre ce devis sans l'envoyer par e-mail ? Il sera numéroté et ne pourra plus être modifié sans repasser en brouillon.">
+            Émettre sans envoyer (remise en main propre, Outlook)
+          </ConfirmSubmit>
+        </form>
+      </section>
     </>
   );
 }

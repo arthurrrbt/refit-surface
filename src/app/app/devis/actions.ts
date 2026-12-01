@@ -10,6 +10,9 @@ import { getQuote } from "@/lib/quotes/data";
 import { renderQuotePdf } from "@/lib/quotes/pdf";
 import { computeLine, computeTotals, type LineInput, type PricingSettings, type Product, type QuoteTotals } from "@/lib/quotes/pricing";
 import { createClient } from "@/lib/supabase/server";
+import { site } from "@/content/site";
+import { quoteEmail } from "@/lib/mail/devis-envoi";
+import { sendMail } from "@/lib/mail/send";
 
 const universTitles: Record<string, string> = {
   home: "Rénovation cuisine / mobilier par revêtement adhésif",
@@ -220,15 +223,17 @@ export async function saveQuote(input: z.input<typeof saveSchema>): Promise<Save
  * Émet le devis : numéro définitif, dates, PDF figé dans le stockage, empreinte SHA-256
  * et lien de signature personnel. Le devis n'est plus modifiable ensuite.
  */
-export async function sendQuote(formData: FormData) {
-  await requireUser();
-  const id = z.uuid().parse(formData.get("id"));
+/**
+ * Émission d'un devis brouillon : numéro définitif, dates, PDF figé (empreinte), lien de signature.
+ * Renvoie le PDF (pour l'e-mail) ; null si le devis n'est plus un brouillon.
+ */
+async function issueQuote(id: string): Promise<{ pdf: Uint8Array } | null> {
   const supabase = await createClient();
   const [{ data: current }, { data: settings }] = await Promise.all([
     supabase.from("quotes").select("status, number, total_ht").eq("id", id).single(),
     supabase.from("settings").select("quote_validity_days").single(),
   ]);
-  if (!current || current.status !== "brouillon") return;
+  if (!current || current.status !== "brouillon") return null;
   if (!current.total_ht) throw new Error("Le devis est vide.");
 
   let number = current.number as string | null;
@@ -262,7 +267,115 @@ export async function sendQuote(formData: FormData) {
     .eq("id", id);
   if (error) throw error;
   if (quote.lead_id) await supabase.from("leads").update({ status: "devis_envoye" }).eq("id", quote.lead_id).in("status", ["nouveau", "qualifie", "rdv"]);
+  return { pdf: new Uint8Array(pdf) };
+}
+
+/** Émet le devis sans l'envoyer par e-mail (envoi par Outlook ou remise en main propre). */
+export async function sendQuote(formData: FormData) {
+  await requireUser();
+  await issueQuote(z.uuid().parse(formData.get("id")));
   refresh();
+}
+
+// ─── Envoi du devis par e-mail (Resend), après aperçu et confirmation ─────────
+
+const lowerFirst = (s: string) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+
+/** Message proposé par défaut, personnalisé avec le devis (le gérant peut le modifier avant l'envoi). */
+function defaultQuoteMessage(title: string | null, resend: boolean) {
+  const objet = title ? ` pour la ${lowerFirst(title)}` : "";
+  return resend
+    ? `Je me permets de vous renvoyer mon devis${objet}. N'hésitez pas à me contacter si vous avez des questions ou souhaitez ajuster une finition.`
+    : `Suite à notre échange, voici mon devis${objet}. Je reste à votre disposition pour toute question ou pour ajuster une finition.`;
+}
+
+export type QuoteEmailPreview = { ok: true; to: string; subject: string; html: string; message: string } | { ok: false; error: string };
+
+/** Aperçu exact de l'e-mail (numéro et lien de signature remplacés par un repère tant que le devis n'est pas émis). */
+export async function previewQuoteEmail(id: string, message: string | null): Promise<QuoteEmailPreview> {
+  await requireUser();
+  if (!z.uuid().safeParse(id).success) return { ok: false, error: "Devis introuvable." };
+  const quote = await getQuote(id);
+  if (!quote) return { ok: false, error: "Devis introuvable." };
+  const to = quote.contacts?.email;
+  if (!to) return { ok: false, error: "Ce client n'a pas d'adresse e-mail : ajoutez-la sur sa fiche prospect avant l'envoi." };
+  let validUntil = quote.valid_until;
+  if (!validUntil) {
+    const { data: settings } = await (await createClient()).from("settings").select("quote_validity_days").single();
+    validUntil = addDays(parisDate(), settings?.quote_validity_days ?? 30);
+  }
+  const text = (message ?? defaultQuoteMessage(quote.title, quote.status !== "brouillon")).slice(0, 2000);
+  const mail = quoteEmail({
+    firstName: quote.contacts?.first_name ?? null,
+    title: quote.title ?? "Rénovation de surfaces",
+    number: quote.number,
+    totalHt: quote.total_ht,
+    totalTtc: quote.total_ttc,
+    depositRate: quote.deposit_rate ?? 0,
+    validUntil,
+    signUrl: quote.sign_token ? `${site.url}/signature/${quote.sign_token}` : null,
+    message: text,
+  });
+  return { ok: true, to, subject: mail.subject, html: mail.html, message: text };
+}
+
+export type QuoteEmailResult = { ok: true; to: string } | { ok: false; error: string };
+
+/**
+ * Bouton « Confirmer » de l'aperçu : émet le devis s'il est encore en brouillon, puis l'envoie par e-mail
+ * avec le PDF joint et le lien de signature. Pour un devis déjà émis : simple renvoi (relance).
+ */
+export async function emailQuote(id: string, message: string): Promise<QuoteEmailResult> {
+  await requireUser();
+  if (!z.uuid().safeParse(id).success) return { ok: false, error: "Devis introuvable." };
+  const supabase = await createClient();
+  const before = await getQuote(id);
+  if (!before) return { ok: false, error: "Devis introuvable." };
+  const to = before.contacts?.email;
+  if (!to) return { ok: false, error: "Ce client n'a pas d'adresse e-mail." };
+  if (before.status !== "brouillon" && before.status !== "envoye") return { ok: false, error: "Ce devis n'est plus à envoyer (signé, refusé ou expiré)." };
+
+  let pdf: Uint8Array;
+  if (before.status === "brouillon") {
+    const issued = await issueQuote(id);
+    if (!issued) return { ok: false, error: "Le devis n'est plus un brouillon." };
+    pdf = issued.pdf;
+  } else {
+    const { data } = before.pdf_path ? await supabase.storage.from("documents").download(before.pdf_path) : { data: null };
+    if (!data) return { ok: false, error: "PDF du devis introuvable." };
+    pdf = new Uint8Array(await data.arrayBuffer());
+  }
+
+  const quote = await getQuote(id);
+  if (!quote?.number || !quote.sign_token) return { ok: false, error: "Émission incomplète, réessayez." };
+  const text = message.slice(0, 2000);
+  const mail = quoteEmail({
+    firstName: quote.contacts?.first_name ?? null,
+    title: quote.title ?? "Rénovation de surfaces",
+    number: quote.number,
+    totalHt: quote.total_ht,
+    totalTtc: quote.total_ttc,
+    depositRate: quote.deposit_rate ?? 0,
+    validUntil: quote.valid_until,
+    signUrl: `${site.url}/signature/${quote.sign_token}`,
+    message: text,
+  });
+  const result = await sendMail({
+    to,
+    ...mail,
+    attachments: [{ filename: `Devis ${quote.number} - REFIT Surface.pdf`, content: pdf, contentType: "application/pdf" }],
+    // Double clic sur « Confirmer » : Resend n'envoie qu'une fois le même message pendant 24 h
+    idempotencyKey: `devis-envoi/${quote.id}/${quote.number}/${createHash("sha256").update(text).digest("hex").slice(0, 16)}`,
+  });
+  refresh();
+  if (!result.ok) {
+    console.error(`Envoi du devis ${quote.number} : ${result.error}`);
+    return {
+      ok: false,
+      error: before.status === "brouillon" ? "Devis émis, mais l'e-mail n'est pas parti. Réessayez avec « Envoyer par e-mail »." : "L'e-mail n'est pas parti, réessayez.",
+    };
+  }
+  return { ok: true, to };
 }
 
 /** Repasse un devis envoyé (non signé) en brouillon : le lien de signature est désactivé. */
