@@ -3,6 +3,7 @@ import { company } from "@/content/company";
 import { hasPhone } from "@/content/site";
 import { univers as universList } from "@/content/univers";
 import { delais, glassGoals, surfaceTypes, type DevisInput } from "@/lib/devis/schema";
+import { emailLogoHtml } from "@/lib/mail/brand";
 
 export type ExampleProject = { title: string; city: string | null; beforeUrl: string; afterUrl: string };
 
@@ -46,9 +47,8 @@ export function devisConfirmationEmail(d: DevisInput, photoCount: number, origin
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:4px;overflow:hidden;">
   <tr><td style="background:${INK};padding:24px 28px;">
-    <div style="color:#ffffff;font-size:26px;font-weight:800;letter-spacing:1px;">REFIT</div>
-    <div style="color:#ffffff;font-size:11px;letter-spacing:6px;">SURFACE</div>
-    <div style="width:40px;height:2px;background:#00b4ef;margin-top:12px;"></div>
+    ${emailLogoHtml}
+    <div style="width:40px;height:2px;background:#00b4ef;margin-top:14px;"></div>
   </td></tr>
   <tr><td style="padding:28px;">
     <h1 style="margin:0 0 12px;font-size:20px;">Merci ${firstName}, votre demande est bien reçue</h1>

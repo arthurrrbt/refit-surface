@@ -16,6 +16,8 @@ export async function sendMail(message: {
   text: string;
   /** Évite un double envoi si la même demande est rejouée (valable 24 h chez Resend). */
   idempotencyKey?: string;
+  /** Pièces jointes (ex. fichier calendrier .ics), contenu en texte brut. */
+  attachments?: { filename: string; content: string; contentType: string }[];
 }): Promise<MailResult> {
   const key = env("RESEND_API_KEY");
   const from = env("MAIL_FROM");
@@ -39,6 +41,15 @@ export async function sendMail(message: {
         html: message.html,
         text: message.text,
         ...(replyTo ? { reply_to: replyTo } : {}),
+        ...(message.attachments?.length
+          ? {
+              attachments: message.attachments.map((a) => ({
+                filename: a.filename,
+                content: Buffer.from(a.content, "utf8").toString("base64"),
+                content_type: a.contentType,
+              })),
+            }
+          : {}),
       }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });

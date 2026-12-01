@@ -5,6 +5,8 @@ import { z } from "zod";
 import { getAvailableSlots } from "@/lib/booking/slots";
 import { submittedContact, upsertContact } from "@/lib/contacts";
 import { syncPlanningToGoogle } from "@/lib/google/calendar";
+import { rdvConfirmationEmail } from "@/lib/mail/rdv-confirmation";
+import { sendMail } from "@/lib/mail/send";
 import { isRateLimited, TOO_MANY } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -79,6 +81,15 @@ export async function bookAppointment(input: BookingInput): Promise<BookingResul
     }
     // Recopie instantanée dans l'agenda Google du gérant (titre et lieu seulement), après la réponse au client
     after(syncPlanningToGoogle);
+    // E-mail de confirmation au client (avec le fichier calendrier), après la réponse : la page reste rapide
+    after(async () => {
+      const mail = rdvConfirmationEmail({ eventId: event.id, firstName: d.firstName, start: slot.start, end: slot.end, location });
+      const result = await sendMail({ to: d.email, ...mail, idempotencyKey: `rdv-confirmation/${event.id}` }).catch(() => ({
+        ok: false as const,
+        error: "exception",
+      }));
+      if (!result.ok) console.error(`Confirmation rendez-vous ${event.id} : ${result.error}`);
+    });
     return { ok: true, event: { id: event.id, start: slot.start, end: slot.end, location } };
   } catch (error) {
     console.error("bookAppointment", error);

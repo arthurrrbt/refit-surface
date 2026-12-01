@@ -13,9 +13,9 @@ l'adresse de contact. **Aperçu sans rien activer : `/maintenance`** (ex. https:
 Pendant la maintenance, le **site public** affiche cette page ; l'**espace gérant** (`/app`), la connexion et
 l'API restent accessibles pour continuer à travailler.
 
-### A. Sur le serveur IONOS (VPS) — le plus simple, effet immédiat
+### A. Sur le serveur OVH (VPS) — le plus simple, effet immédiat
 
-Connecté au serveur (`ssh refit@ADRESSE_IP`) :
+Connecté au serveur (`ssh refit@159.173.145.17`) :
 
 | Action | Commande |
 |---|---|
@@ -24,6 +24,7 @@ Connecté au serveur (`ssh refit@ADRESSE_IP`) :
 | Vérifier l'état | `ls ~/maintenance.on` (présent = maintenance active) |
 
 Aucun redémarrage, aucune reconstruction : Caddy vérifie la présence du fichier à chaque visite.
+Caddy doit pouvoir traverser le dossier personnel : `chmod 711 ~` (fait le 29/11/2026 ; les secrets restent en 600).
 
 ### B. Par les réglages du site (Vercel, ou VPS sans accès à Caddy)
 
