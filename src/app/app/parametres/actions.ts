@@ -12,7 +12,8 @@ const amount = z.coerce.number().min(0).max(100000);
 
 const settingsSchema = z.object({
   day_rate: amount,
-  material_margin: percent,
+  // Marge sur la matière : jusqu'à 500 % (200 % = prix d'achat × 3, pertes en plus) ; colonne numeric(5,3) → 99,999 max
+  material_margin: z.coerce.number().min(0).max(500),
   default_waste_rate: percent,
   travel_fee: amount,
   vat_rate: percent,

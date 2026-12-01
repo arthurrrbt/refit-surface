@@ -13,7 +13,7 @@ export function SettingsForm({ settings }: { settings: PricingSettings }) {
 
   const fields = [
     { name: "day_rate", label: "Taux journalier de pose (€ HT / jour)", value: settings.day_rate, step: "1" },
-    { name: "material_margin", label: "Marge sur la matière (%)", value: pct(settings.material_margin), step: "0.5" },
+    { name: "material_margin", label: "Marge sur la matière (%) — 100 % = achat × 2, 200 % = achat × 3", value: pct(settings.material_margin), step: "0.5" },
     { name: "default_waste_rate", label: "Pertes matière par défaut (%)", value: pct(settings.default_waste_rate), step: "0.5" },
     { name: "travel_fee", label: "Déplacement par défaut (€ HT)", value: settings.travel_fee, step: "1" },
     { name: "vat_rate", label: "TVA (%)", value: settings.vat_rate, step: "0.1" },
