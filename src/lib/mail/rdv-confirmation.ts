@@ -24,7 +24,10 @@ function hourLabel(iso: string) {
 
 /** Ce que le client peut préparer avant la visite (affiché tel quel dans l'e-mail). */
 const preparation: string[] = [
-  // 2 à 4 conseils concrets pour la visite et le métrage ; tableau vide = rubrique masquée dans l'e-mail.
+  "Dégagez l’accès aux surfaces à rénover : façades, meubles, vitrages, parois ou hublots.",
+  "Libérez les abords : plan de travail, objets posés, rideaux ou stores devant les vitres.",
+  "Repérez ce que vous souhaitez rénover, et notez vos questions sur les finitions.",
+  "Pour un bateau, un van ou un local, prévoyez l’accès et une personne sur place pour nous accueillir.",
 ];
 
 export type RdvConfirmation = { eventId: string; firstName: string; start: string; end: string; location: string };
