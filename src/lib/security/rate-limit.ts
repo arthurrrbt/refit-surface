@@ -12,6 +12,9 @@ export const LIMITS = {
   rendezVous: { max: 5, windowSeconds: 60 * 60 },
   signature: { max: 10, windowSeconds: 60 * 60 },
   adresses: { max: 120, windowSeconds: 60 },
+  jeton: { max: 60, windowSeconds: 60 * 60 }, // renouvellement des jetons de l'application mobile
+  connexionCompte: { max: 20, windowSeconds: 60 * 60 }, // échecs de connexion de l'application, par compte (toutes IP confondues)
+  photosMobile: { max: 60, windowSeconds: 60 * 60 }, // photos de chantier envoyées par l'application
 } as const;
 
 export type LimitedAction = keyof typeof LIMITS;
@@ -56,6 +59,18 @@ export async function isRateLimited(action: LimitedAction, ip?: string): Promise
     return false;
   }
   return data === false;
+}
+
+/**
+ * Lecture seule : true si la limite est déjà atteinte, SANS compter une tentative de plus.
+ * Sert à ne compter que les échecs (ex. connexion par compte : un tiers ne peut pas bloquer le gérant
+ * en envoyant de fausses tentatives… au-delà de la limite d'échecs, qu'il doit lui-même provoquer).
+ */
+export async function isLimitReached(action: LimitedAction, ip: string): Promise<boolean> {
+  const { max, windowSeconds } = LIMITS[action];
+  const { data, error } = await createAdminClient().from("rate_limits").select("hits, window_start").eq("key", `${action}:${fingerprint(ip)}`).maybeSingle();
+  if (error || !data) return false;
+  return Date.parse(data.window_start) > Date.now() - windowSeconds * 1000 && data.hits >= max;
 }
 
 export const TOO_MANY = "Trop de tentatives depuis votre connexion. Réessayez un peu plus tard ou appelez-nous.";

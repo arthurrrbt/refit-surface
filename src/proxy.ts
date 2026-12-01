@@ -23,6 +23,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Toutes les pages, sauf les fichiers techniques et statiques
-  matcher: ["/((?!_next/|favicon|icons/|brand/|3d/|robots.txt|sitemap.xml|manifest|llms.txt).*)"],
+  // Toutes les pages, sauf les fichiers techniques et statiques, et l'API de l'application (/api/v1 : jeton vérifié
+  // dans chaque route, toujours ouverte en maintenance ; le proxy limiterait aussi la taille des photos envoyées)
+  matcher: ["/((?!_next/|api/v1/|favicon|icons/|brand/|3d/|robots.txt|sitemap.xml|manifest|llms.txt).*)"],
 };

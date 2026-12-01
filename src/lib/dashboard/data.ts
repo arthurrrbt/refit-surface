@@ -1,6 +1,7 @@
 import "server-only";
 import { requireUser } from "@/lib/auth";
 import { addDays, parisDate, parisToUtc } from "@/lib/booking/time";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import type { AgentRun, DailyBrief } from "@/lib/agents/data";
 import { PERIODS, UNIVERS, type Period, type Univers } from "@/lib/dashboard/labels";
@@ -47,9 +48,17 @@ export type Upcoming = {
   bookedOnline: boolean;
 };
 
+/** Tableau de bord du site : session du gérant (cookies), lecture soumise aux règles RLS. */
 export async function getDashboard(period: Period, univers: Univers | null) {
   await requireUser();
-  const supabase = await createClient();
+  return loadDashboard(await createClient(), period, univers, { withBrief: true });
+}
+
+/**
+ * Calcul du tableau de bord à partir d'un client Supabase déjà autorisé.
+ * Ne vérifie PAS l'accès : l'appelant doit l'avoir fait (getDashboard pour le site, withUser pour l'API mobile).
+ */
+export async function loadDashboard(supabase: SupabaseClient, period: Period, univers: Univers | null, opts: { withBrief?: boolean } = {}) {
   const r = rangeFor(period);
   const since = r.prevFrom.toISOString();
 
@@ -66,7 +75,10 @@ export async function getDashboard(period: Period, univers: Univers | null) {
       .order("starts_at")
       .limit(6),
     supabase.from("events").select("id", { count: "exact", head: true }).in("kind", ["visite", "metrage"]).is("done_at", null).lt("ends_at", new Date().toISOString()),
-    supabase.from("agent_runs").select("id, agent, status, output, error, target_id, created_at").eq("agent", "point_du_jour").order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    // Point du jour des agents : site seulement (journal interne, jamais envoyé à l'application)
+    opts.withBrief
+      ? supabase.from("agent_runs").select("id, agent, status, output, error, target_id, created_at").eq("agent", "point_du_jour").order("created_at", { ascending: false }).limit(1).maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
   for (const res of [events, quotes, leads, invoices, upcoming]) if (res.error) throw res.error;
 
@@ -146,4 +158,4 @@ export async function getDashboard(period: Period, univers: Univers | null) {
   };
 }
 
-export type Dashboard = Awaited<ReturnType<typeof getDashboard>>;
+export type Dashboard = Awaited<ReturnType<typeof loadDashboard>>;
