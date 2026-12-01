@@ -56,6 +56,22 @@ export async function deleteEvent(formData: FormData) {
   refresh();
 }
 
+/** Coche ou décoche « visite faite » sur un rendez-vous (compte dans la transformation du tableau de bord). */
+export async function setVisitDone(formData: FormData) {
+  await requireUser();
+  const id = z.uuid().safeParse(formData.get("id"));
+  if (!id.success) return;
+  const done = formData.get("done") === "1";
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("events")
+    .update({ done_at: done ? new Date().toISOString() : null })
+    .eq("id", id.data)
+    .in("kind", ["visite", "metrage"]);
+  if (error) throw error;
+  refresh();
+}
+
 export type SyncState = { message?: string; error?: string };
 
 /** Bouton « Synchroniser maintenant » : recopie tout le planning dans l'agenda Google. */

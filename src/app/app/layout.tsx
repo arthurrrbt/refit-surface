@@ -43,9 +43,9 @@ export default function BackOfficeLayout({ children }: LayoutProps<"/app">) {
   return (
     <div className="flex min-h-dvh flex-1 bg-mist text-ink">
       {/* Barre latérale (ordinateur) */}
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col bg-ink p-4 text-paper lg:flex">
-        <Link href="/app" className="mb-8 flex justify-center pt-2">
-          <Logo size="sm" />
+      <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r border-black/[0.06] bg-paper p-3 text-ink lg:flex">
+        <Link href="/app" className="mb-6 flex px-3 pt-3">
+          <Logo size="sm" align="start" />
         </Link>
         <nav aria-label="Back-office" className="flex-1">
           <Suspense fallback={<SidebarNavStatic />}>
@@ -53,8 +53,7 @@ export default function BackOfficeLayout({ children }: LayoutProps<"/app">) {
           </Suspense>
         </nav>
         <form action={signOut}>
-          <button className="flex w-full items-center gap-3 rounded-sm px-3 py-2.5 text-sm text-paper/50 hover:bg-ink-2 hover:text-paper">
-            <LogOut className="size-4" />
+          <button className="w-full rounded-lg px-3 py-2 text-left text-[13.5px] text-ink/55 transition-colors hover:bg-black/[0.04] hover:text-ink">
             Déconnexion
           </button>
         </form>

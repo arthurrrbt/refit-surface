@@ -21,19 +21,19 @@ export function BottomNav() {
 
 export function SidebarNavStatic({ pathname = null }: { pathname?: string | null }) {
   return (
-    <ul className="space-y-1">
-      {modules.map(({ href, label, icon: Icon }) => {
+    <ul className="space-y-0.5">
+      {modules.map(({ href, label }) => {
         const active = isActive(pathname, href);
         return (
           <li key={href}>
+            {/* Pas d'icône : la page active est un rectangle gris, le survol un rectangle plus clair */}
             <Link
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`flex items-center gap-3 rounded-sm px-3 py-2.5 text-sm transition-colors ${
-                active ? "bg-ink-3 text-paper" : "text-paper/60 hover:bg-ink-2 hover:text-paper"
+              className={`block rounded-lg px-3 py-2 text-[13.5px] transition-colors ${
+                active ? "bg-black/[0.07] font-semibold text-ink" : "text-ink/65 hover:bg-black/[0.035] hover:text-ink"
               }`}
             >
-              <Icon className={`size-4 ${active ? "text-accent" : ""}`} />
               {label}
             </Link>
           </li>

@@ -2,19 +2,19 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
-import { CalendarDays, Globe, MapPin, Trash2 } from "lucide-react";
+import { CalendarDays, Check, Globe, MapPin, Trash2 } from "lucide-react";
 import { ConfirmSubmit } from "@/components/ui/ConfirmSubmit";
 import { site } from "@/content/site";
 import { eventKindLabels } from "@/lib/booking/config";
 import { formatDayLong, formatTime, parisDate, parisToUtc } from "@/lib/booking/time";
 import { env } from "@/lib/env";
 import { getGoogleCalendarStatus } from "@/lib/google/calendar";
-import { getUpcomingEvents } from "@/lib/planning";
+import { getUpcomingEvents, getVisitsToConfirm, type PlanningEvent } from "@/lib/planning";
 import { CopyButton } from "../agents/ui";
 import Loading from "../loading";
 import { EventWeather } from "../LiveData";
 import { PageHeader } from "../ModulePlaceholder";
-import { deleteEvent } from "./actions";
+import { deleteEvent, setVisitDone } from "./actions";
 import { EventForm } from "./EventForm";
 import { SyncGoogleButton } from "./SyncGoogleButton";
 
@@ -39,7 +39,7 @@ export default function PlanningPage() {
 }
 
 async function Planning() {
-  const [days, google] = await Promise.all([getUpcomingEvents(), getGoogleCalendarStatus()]);
+  const [days, google, toConfirm] = await Promise.all([getUpcomingEvents(), getGoogleCalendarStatus(), getVisitsToConfirm()]);
   const today = parisDate();
   const icsToken = env("PLANNING_ICS_TOKEN");
   // Avant le lancement, le domaine définitif ne sert pas encore le site : on donne l'adresse réellement consultée
@@ -51,6 +51,24 @@ async function Planning() {
   return (
     <div className="space-y-6 p-4 sm:p-8">
       <EventForm today={today} />
+
+      {toConfirm.length > 0 && (
+        <section id="a-confirmer" className="rounded-sm border border-orange-200 bg-orange-50 p-4 text-sm">
+          <h2 className="font-display font-semibold text-orange-900">Visites passées à confirmer</h2>
+          <p className="mt-1 text-orange-900/70">Cochez celles qui ont eu lieu : elles comptent dans la transformation du tableau de bord.</p>
+          <ul className="mt-3 space-y-2">
+            {toConfirm.map((e) => (
+              <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 rounded-sm bg-paper px-3 py-2">
+                <span>
+                  <span className="font-semibold first-letter:uppercase">{formatDayLong.format(new Date(e.starts_at))}</span>
+                  <span className="text-ink/60"> · {formatTime.format(new Date(e.starts_at))} · {e.title}</span>
+                </span>
+                <VisitDoneButton event={e} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {days.length ? (
         <ol className="space-y-5">
@@ -101,6 +119,7 @@ async function Planning() {
                       )}
                       {e.notes && <p className="mt-1 whitespace-pre-line text-ink/60">{e.notes}</p>}
                     </div>
+                    {(e.kind === "visite" || e.kind === "metrage") && new Date(e.starts_at) <= new Date() && <VisitDoneButton event={e} />}
                     <form action={deleteEvent}>
                       <input type="hidden" name="id" value={e.id} />
                       <ConfirmSubmit message={`Supprimer « ${e.title} » du planning ?`}>
@@ -157,5 +176,27 @@ async function Planning() {
         {google.state !== "off" && <SyncGoogleButton />}
       </section>
     </div>
+  );
+}
+
+/** Case « Visite faite » : cochée, la visite compte dans la transformation du tableau de bord. */
+function VisitDoneButton({ event }: { event: PlanningEvent }) {
+  const done = Boolean(event.done_at);
+  return (
+    <form action={setVisitDone}>
+      <input type="hidden" name="id" value={event.id} />
+      <input type="hidden" name="done" value={done ? "0" : "1"} />
+      <button
+        aria-pressed={done}
+        className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+          done ? "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100" : "border-ink/15 bg-paper text-ink/70 hover:bg-mist"
+        }`}
+      >
+        <span className={`flex size-4 items-center justify-center rounded-[4px] border ${done ? "border-emerald-600 bg-emerald-600 text-paper" : "border-ink/30"}`}>
+          {done && <Check className="size-3" />}
+        </span>
+        Visite faite
+      </button>
+    </form>
   );
 }
