@@ -25,12 +25,16 @@ export async function proxy(request: NextRequest) {
   // 404. La page rendue l'afficherait déjà (notFound), mais avec un code 200 une fois l'en-tête du site envoyé.
   const local = /^\/(home|glass|pro|boat|van)\/([^/]+)\/?$/.exec(pathname);
   if (local && !getVille(local[2])?.univers[local[1] as UniversSlug]) {
-    // nextUrl (et non request.url) : derrière Caddy, request.url est en https et serait traité comme un proxy externe
-    const url = request.nextUrl.clone();
-    url.pathname = "/page-introuvable";
-    return NextResponse.rewrite(url, { status: 404 });
+    // Réponse 404 autonome : une réécriture vers la page introuvable passe, derrière Caddy, pour un proxy externe (500)
+    return localNotFound(local[1]);
   }
   return NextResponse.next();
+}
+
+/** Page 404 minimale pour une page locale inexistante, avec un lien vers la prestation. */
+function localNotFound(univers: string) {
+  const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Page introuvable — REFIT Surface</title><style>:root{color-scheme:dark}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:24px;background:#0d0e0f;color:#fff;text-align:center;font-family:Montserrat,"Segoe UI",system-ui,sans-serif}p{color:rgba(255,255,255,.7)}a{color:#00b4ef;margin:0 12px}</style></head><body><main><h1>Page introuvable</h1><p>Cette prestation n'est pas proposée dans cette ville, ou l'adresse est incorrecte.</p><p><a href="/${univers}">Voir la prestation</a><a href="/">Accueil</a></p></main></body></html>`;
+  return new NextResponse(html, { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
 }
 
 export const config = {
