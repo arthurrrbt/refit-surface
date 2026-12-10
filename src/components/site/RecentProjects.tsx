@@ -5,9 +5,13 @@ import { getPublishedProjects } from "@/lib/gallery";
 import { BeforeAfter } from "./BeforeAfter";
 
 /** Dernières réalisations publiées (rien n'est affiché tant qu'il n'y en a pas). */
-export async function RecentProjects({ univers, limit = 2 }: { univers?: UniversSlug; limit?: number }) {
+export async function RecentProjects({ univers, city, limit = 2 }: { univers?: UniversSlug; city?: string; limit?: number }) {
   const all = await getPublishedProjects();
-  const projects = (univers ? all.filter((p) => p.univers === univers) : all).slice(0, limit);
+  const same = (a: string, b: string) => a.localeCompare(b, "fr", { sensitivity: "base" }) === 0;
+  // Page locale : les réalisations de la ville en priorité, puis celles de la prestation
+  const ofUnivers = univers ? all.filter((p) => p.univers === univers) : all;
+  const inCity = city ? ofUnivers.filter((p) => p.city && same(p.city.trim(), city)) : [];
+  const projects = [...inCity, ...ofUnivers.filter((p) => !inCity.includes(p))].slice(0, limit);
   if (!projects.length) return null;
 
   return (
@@ -16,7 +20,7 @@ export async function RecentProjects({ univers, limit = 2 }: { univers?: Univers
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="eyebrow">Avant / après</p>
-            <h2 className="mt-3 font-display text-2xl font-medium tracking-tight sm:text-4xl">Réalisations récentes</h2>
+            <h2 className="mt-3 font-display text-2xl font-medium tracking-tight sm:text-4xl">{city && inCity.length ? `Réalisations à ${city}` : "Réalisations récentes"}</h2>
           </div>
           <Link
             href={univers ? `/realisations?univers=${univers}` : "/realisations"}

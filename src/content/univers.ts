@@ -222,7 +222,7 @@ export const univers: Univers[] = [
     faq: [
       { q: "Faut-il démonter les meubles ?", a: "Non, en général. Le revêtement se pose sur les surfaces en place. Quelques démontages légers (poignées, charnières) peuvent faciliter la pose." },
       { q: "Quels éléments peut-on rénover ?", a: "Façades de placards, meubles, plan de travail, crédence et parois. Nous confirmons ce qui est réalisable après avoir vu le support." },
-      { q: "Vous déplacez-vous ?", a: "Oui. Nous intervenons chez vous, de Saint-Malo à Rennes. Au-delà, contactez-nous pour en parler." },
+      { q: "Vous déplacez-vous ?", a: "Oui. Nous intervenons chez vous, sur la Côte d'Émeraude et jusqu'à Rennes, Saint-Brieuc et Granville. Ailleurs, contactez-nous pour en parler." },
       { q: "Combien de temps le véhicule est-il immobilisé ?", a: "Pour un van, la pose se fait souvent en une à deux journées, d'après le fabricant. Le délai exact dépend du projet et figure sur le devis." },
       { q: "Comment l'entretenir ?", a: "Avec un chiffon doux et de l'eau savonneuse. Évitez les produits abrasifs. La tenue dépend de la référence choisie et de l'usage." },
       { q: "Peut-on teinter les vitres ?", a: "Seulement à l'arrière (vitres arrière et latérales arrière). À l'avant, la loi impose au moins 70 % de transmission lumineuse : pas de film teinté sur le pare-brise ni sur les vitres latérales avant." },

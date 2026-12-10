@@ -18,7 +18,7 @@ export const site = {
   // Point de départ des trajets et lieu de la météo du site : centre de Saint-Malo (geo.api.gouv.fr).
   // À remplacer par les coordonnées de l'atelier si besoin.
   base: { label: "Saint-Malo", lat: 48.6465, lon: -2.0066 },
-  areaServed: ["Saint-Malo", "Dinard", "Cancale", "Dinan", "Rennes", "Côte d'Émeraude"],
+  areaServed: ["Saint-Malo", "Dinard", "Cancale", "Dinan", "Rennes", "Saint-Brieuc", "Granville", "Côte d'Émeraude"],
   // Certification Cover Styl' confirmée par le gérant le 26/11/2026 : à retirer si elle n'est plus en cours de validité.
   certifications: ["Poseur certifié Cover Styl'", "Films solaires Solar Screen"],
   // Liens simples vers vos réseaux (aucun traceur) : ajoutez-les ici, ex. { label: "Instagram", url: "https://…" }.
