@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { maintenanceResponse } from "@/lib/maintenance/page";
 import { maintenanceEnabled, staysOpenDuringMaintenance } from "@/lib/maintenance/mode";
 import { updateSession } from "@/lib/supabase/proxy";
+import { getVille } from "@/content/villes";
+import type { UniversSlug } from "@/content/univers";
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -18,6 +20,12 @@ export async function proxy(request: NextRequest) {
   // Mode maintenance (MAINTENANCE_MODE=on) : le site public affiche la page de maintenance (503)
   if (maintenanceEnabled() && !staysOpenDuringMaintenance(pathname)) {
     return maintenanceResponse();
+  }
+  // Pages locales (/glass/rennes…) : une ville inconnue, ou une prestation non proposée dans cette ville, est une vraie
+  // 404. La page rendue l'afficherait déjà (notFound), mais avec un code 200 une fois l'en-tête du site envoyé.
+  const local = /^\/(home|glass|pro|boat|van)\/([^/]+)\/?$/.exec(pathname);
+  if (local && !getVille(local[2])?.univers[local[1] as UniversSlug]) {
+    return NextResponse.rewrite(new URL("/page-introuvable", request.url), { status: 404 });
   }
   return NextResponse.next();
 }
