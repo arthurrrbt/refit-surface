@@ -62,7 +62,8 @@ Règles :
 - Prompt d'un sous-agent : autonome et précis (branche, URL, textes attendus, fichiers sources), il ne voit pas la conversation.
 
 Publication type : `refit-tests` + `refit-securite` (si espace gérant / base) → `refit-compilation` (OK) →
-`git push origin main` → `refit-verif-en-ligne` (avec les textes attendus).
+`git push origin main` + `git push ovh main` → `ssh refit@159.173.145.17 "~/app/deploy/deploy.sh"` →
+`refit-verif-en-ligne` (avec les textes attendus).
 
 Vue d'ensemble en 3D des sous-agents et de leur travail : artefact « Monde des sous-agents REFIT ».
 
@@ -71,6 +72,11 @@ Vue d'ensemble en 3D des sous-agents et de leur travail : artefact « Monde des 
 Erreurs déjà commises sur ce projet et la règle qui en découle. **Les relire avant de travailler ; en ajouter une après
 chaque erreur corrigée** (date + règle courte). En fin de série de travaux, lancer `refit-amelioration`.
 
+- 2026-12 · Le serveur se met à jour depuis le dépôt `ovh` (VPS), pas depuis GitHub : pousser sur `origin` ET `ovh`, puis
+  lancer `deploy.sh`, puis vérifier le commit en ligne (`git log -1` sur le serveur) avant de conclure.
+- 2026-12 · Derrière Caddy, `NextResponse.rewrite` dans `src/proxy.ts` part en « proxy externe » (https://localhost) et
+  renvoie 500 : renvoyer une réponse autonome. Une page qui appelle notFound() sous cacheComponents répond 200 (en-tête
+  déjà envoyé) et `dynamicParams` y est interdit : filtrer les adresses inconnues dans le proxy.
 - 2026-11 · Les rapports de sous-agents se trompent parfois (formulaire de rendez-vous déclaré sans choix d'univers,
   « incohérence » de dates INPI) : vérifier dans le code toute affirmation surprenante avant de la corriger ou de la répéter.
 - 2026-11 · Next.js remplace l'objet `openGraph` du layout dès qu'une page en définit un : toujours partir de
