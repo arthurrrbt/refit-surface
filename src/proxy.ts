@@ -25,7 +25,10 @@ export async function proxy(request: NextRequest) {
   // 404. La page rendue l'afficherait déjà (notFound), mais avec un code 200 une fois l'en-tête du site envoyé.
   const local = /^\/(home|glass|pro|boat|van)\/([^/]+)\/?$/.exec(pathname);
   if (local && !getVille(local[2])?.univers[local[1] as UniversSlug]) {
-    return NextResponse.rewrite(new URL("/page-introuvable", request.url), { status: 404 });
+    // nextUrl (et non request.url) : derrière Caddy, request.url est en https et serait traité comme un proxy externe
+    const url = request.nextUrl.clone();
+    url.pathname = "/page-introuvable";
+    return NextResponse.rewrite(url, { status: 404 });
   }
   return NextResponse.next();
 }
