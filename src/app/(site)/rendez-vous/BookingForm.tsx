@@ -7,6 +7,7 @@ import { CalendarCheck, CalendarPlus, Check, Loader2 } from "lucide-react";
 import { AddressAutocomplete } from "@/components/AddressAutocomplete";
 import { Button } from "@/components/ui/Button";
 import { univers as universList } from "@/content/univers";
+import { finishGroups } from "@/content/finishes";
 import type { Slot, SlotDay } from "@/lib/booking/config";
 import { buildIcs } from "@/lib/booking/ics";
 import { bookAppointment, type BookingResult } from "./actions";
@@ -27,6 +28,9 @@ export function BookingForm({ days }: { days: SlotDay[] }) {
   // Univers présélectionné quand on arrive depuis une page univers (ex. /rendez-vous?univers=glass)
   const fromUrl = useSearchParams().get("univers");
   const defaultUnivers = universList.some((u) => u.slug === fromUrl) ? fromUrl! : "";
+  // Finition choisie dans le nuancier de l'accueil (ex. ?finition=Bois) : reprise dans le message, si elle existe
+  const finish = useSearchParams().get("finition");
+  const finishNote = finishGroups.some((g) => g.items.some((i) => i.name === finish)) ? `Finition souhaitée : ${finish}` : undefined;
   const [dayIndex, setDayIndex] = useState(0);
   const [slot, setSlot] = useState<Slot | null>(null);
   const [sending, setSending] = useState(false);
@@ -182,7 +186,7 @@ export function BookingForm({ days }: { days: SlotDay[] }) {
           </label>
           <label className="block text-sm text-paper/80 sm:col-span-2">
             Précisions (facultatif)
-            <textarea name="message" rows={3} maxLength={2000} className={input} placeholder="Surfaces à voir, accès, code portail…" />
+            <textarea name="message" defaultValue={finishNote} rows={3} maxLength={2000} className={input} placeholder="Surfaces à voir, accès, code portail…" />
           </label>
         </div>
         <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />

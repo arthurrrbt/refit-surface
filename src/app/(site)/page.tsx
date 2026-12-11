@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, Sailboat } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, Sailboat } from "lucide-react";
 import { FinishesSection } from "@/components/site/FinishesSection";
 import { RecentProjects } from "@/components/site/RecentProjects";
 import { CtaBand } from "@/components/site/CtaBand";
 import { VideoCarousel } from "@/components/site/VideoCarousel";
 import { WhyRefitSection } from "@/components/site/WhyRefitSection";
+import { ZonesSection } from "@/components/site/ZonesSection";
 import { ButtonLink } from "@/components/ui/Button";
 import { heroExample, saintMalo, universCardPhoto, videoCarousel } from "@/content/media";
 import { site } from "@/content/site";
@@ -30,7 +31,7 @@ function UniversVisual({ slug }: { slug: UniversSlug }) {
   if (!photo) {
     return (
       <div className="flex size-full items-center justify-center bg-linear-to-b from-ink-3 to-ink-2" aria-hidden>
-        <Sailboat className="size-12 text-stone" strokeWidth={1.5} />
+        <Sailboat className="size-1/2 max-h-12 text-stone" strokeWidth={1.5} />
       </div>
     );
   }
@@ -39,7 +40,7 @@ function UniversVisual({ slug }: { slug: UniversSlug }) {
       src={photo.src}
       alt={photo.alt}
       fill
-      sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+      sizes="64px"
       placeholder="blur"
       className="object-cover"
     />
@@ -126,35 +127,59 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Les 4 domaines, en photos, formulés comme le problème du client */}
-      <section className="border-t border-line bg-ink-2">
+      {/* Les 5 prestations : une ligne par univers, la photo de l'univers apparaît au survol */}
+      <section id="prestations" className="scroll-mt-20 border-t border-line bg-ink-2">
         <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6">
-          <p className="eyebrow">Nos solutions</p>
-          <h2 className="mt-3 font-display text-2xl font-medium tracking-tight sm:text-4xl">
-            Quelle surface voulez-vous transformer&nbsp;?
-          </h2>
-          {/* 5 cartes : 2 colonnes sur tablette (la dernière en pleine largeur), une seule ligne sur ordinateur */}
-          <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-5 lg:gap-3">
-            {univers.map((u) => (
-              <li key={u.slug} className="group/card sm:last:col-span-2 lg:last:col-span-1">
-                <Link
-                  href={`/${u.slug}`}
-                  className="group flex h-full flex-col overflow-hidden rounded-xl border border-line bg-ink transition-colors hover:border-paper/30"
+          <div data-reveal>
+            <p className="eyebrow">Nos solutions</p>
+            <h2 className="mt-3 font-display text-2xl font-medium tracking-tight sm:text-4xl">
+              Quelle surface voulez-vous transformer&nbsp;?
+            </h2>
+          </div>
+          <ul className="mt-12 border-t border-line">
+            {univers.map((u, k) => {
+              const photo = universCardPhoto[u.slug];
+              return (
+                <li
+                  key={u.slug}
+                  data-reveal
+                  style={{ transitionDelay: `${k * 70}ms` }}
+                  className="group relative overflow-hidden border-b border-line"
                 >
-                  <div className="relative aspect-[4/3] overflow-hidden sm:max-lg:group-last/card:aspect-[2/1]">
-                    <UniversVisual slug={u.slug} />
-                  </div>
-                  <div className="flex flex-1 flex-col p-6 lg:p-5">
-                    <p className="text-sm text-stone">{u.title}</p>
-                    <p className="mt-2 font-display text-lg font-medium leading-snug">{problems[u.slug]}</p>
-                    <p className="mt-3 flex-1 text-sm leading-relaxed text-paper/65">{u.pitch}</p>
-                    <span className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-paper/80 transition-colors group-hover:text-accent">
-                      Découvrir {u.name} <ArrowRight className="size-4" strokeWidth={1.5} />
+                  {photo && (
+                    <>
+                      <Image
+                        src={photo.src}
+                        alt=""
+                        fill
+                        sizes="(min-width: 1280px) 1280px, 100vw"
+                        className="object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+                      />
+                      <div className="absolute inset-0 bg-ink/0 transition-colors duration-500 group-hover:bg-ink/70" />
+                    </>
+                  )}
+                  <Link
+                    href={`/${u.slug}`}
+                    className="relative grid grid-cols-[auto_1fr_auto] items-center gap-4 py-6 sm:grid-cols-[3rem_5rem_1fr_14rem_auto] sm:gap-6"
+                  >
+                    <span className="hidden font-display text-sm tabular-nums text-stone sm:block">0{k + 1}</span>
+                    <span className="relative size-14 overflow-hidden rounded-lg sm:size-16">
+                      <UniversVisual slug={u.slug} />
                     </span>
-                  </div>
-                </Link>
-              </li>
-            ))}
+                    <span>
+                      <span className="block font-display text-lg font-medium">{problems[u.slug]}</span>
+                      <span className="mt-1 block text-sm text-paper/65">
+                        {u.name} · {u.pitch}
+                      </span>
+                    </span>
+                    <span className="hidden text-sm text-paper/75 sm:block">{u.title}</span>
+                    <span className="flex size-10 items-center justify-center rounded-md border border-line transition-colors group-hover:border-accent group-hover:bg-accent group-hover:text-ink">
+                      <ArrowUpRight className="size-4" />
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </div>
       </section>
@@ -165,14 +190,16 @@ export default function HomePage() {
       {/* La pose en vidéo */}
       <section id="en-video" className="scroll-mt-24 border-t border-line bg-ink-2">
         <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6">
-          <p className="eyebrow">En vidéo</p>
+          <div data-reveal>
+            <p className="eyebrow">En vidéo</p>
           <h2 className="mt-3 font-display text-2xl font-medium tracking-tight sm:text-4xl">
             Une pose propre, sans démolition
           </h2>
           <p className="mt-4 max-w-2xl text-paper/65">
             Cuisines, vitrages, murs, mobilier : les étapes de la pose, en accéléré.
           </p>
-          <div className="mt-6">
+          </div>
+          <div data-reveal className="mt-6">
             <VideoCarousel items={videoCarousel} />
           </div>
         </div>
@@ -185,7 +212,7 @@ export default function HomePage() {
 
       {/* Qui pose : une entreprise individuelle, un interlocuteur identifié (signal de confiance n°1) */}
       <section className="border-t border-line bg-ink-2">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-24 sm:px-6 lg:grid-cols-[1fr_22rem] lg:items-center lg:gap-16">
+        <div data-reveal className="mx-auto grid max-w-7xl gap-10 px-4 py-24 sm:px-6 lg:grid-cols-[1fr_22rem] lg:items-center lg:gap-16">
           <div>
             <p className="eyebrow">Qui pose&nbsp;?</p>
             <h2 className="mt-3 font-display text-2xl font-medium tracking-tight text-balance sm:text-4xl">
@@ -223,7 +250,7 @@ export default function HomePage() {
             ))}
             <li className="flex items-start gap-3 text-paper/85">
               <BadgeCheck className="mt-0.5 size-5 shrink-0 text-accent" strokeWidth={1.5} aria-hidden />
-              Intervention sur la Côte d&apos;Émeraude et jusqu&apos;à Rennes
+              Intervention sur la Côte d&apos;Émeraude et jusqu&apos;à Rennes, Saint-Brieuc et Granville
             </li>
           </ul>
         </div>
@@ -232,11 +259,13 @@ export default function HomePage() {
       {/* Méthode */}
       <section className="border-t border-line">
         <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6">
-          <p className="eyebrow">Comment ça se passe</p>
+          <div data-reveal>
+            <p className="eyebrow">Comment ça se passe</p>
           <h2 className="mt-3 font-display text-2xl font-medium tracking-tight sm:text-4xl">De la demande à la pose</h2>
+          </div>
           <ol className="mt-12 grid gap-8 md:grid-cols-4">
             {steps.map((s, i) => (
-              <li key={s.title} className="border-t border-line pt-6">
+              <li key={s.title} data-reveal style={{ transitionDelay: `${i * 90}ms` }} className="border-t border-line pt-6">
                 <span className="font-display text-sm font-medium tabular-nums text-stone">0{i + 1}</span>
                 <p className="mt-3 font-display text-lg font-medium">{s.title}</p>
                 <p className="mt-2 text-sm leading-relaxed text-paper/65">{s.text}</p>
@@ -245,6 +274,9 @@ export default function HomePage() {
           </ol>
         </div>
       </section>
+
+      {/* Zones d'intervention : les villes et leurs pages locales */}
+      <ZonesSection />
 
       <CtaBand />
     </>
