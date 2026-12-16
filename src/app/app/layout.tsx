@@ -5,6 +5,7 @@ import { LogOut } from "lucide-react";
 import { Logo, RMark } from "@/components/brand/Logo";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
+import { codeEmailFor } from "@/lib/security/login-code";
 import { signOut } from "./actions";
 import { BottomNav, BottomNavStatic, SidebarNav, SidebarNavStatic } from "./AppNav";
 import Loading from "./loading";
@@ -18,8 +19,24 @@ export const metadata: Metadata = {
 async function AuthGate({ children }: { children: ReactNode }) {
   const { user, isAdmin } = await getSessionUser();
   if (!user) redirect("/connexion");
+  const codeEmail = await codeEmailFor(user.id);
+  // Mot de passe accepté mais code non saisi (ou validé il y a plus de 30 jours) : retour à la connexion
+  if (!isAdmin && codeEmail) redirect("/connexion");
   if (!isAdmin) return <AccessDenied email={user.email} />;
-  return children;
+  return (
+    <>
+      {!codeEmail && (
+        <p className="border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900 sm:px-6 lg:px-7">
+          Ce compte n&apos;est protégé que par un mot de passe. Utilisez un accès personnel avec code, puis retirez celui-ci dans{" "}
+          <Link href="/app/parametres#acces" className="font-semibold underline underline-offset-2">
+            Paramètres
+          </Link>
+          .
+        </p>
+      )}
+      {children}
+    </>
+  );
 }
 
 function AccessDenied({ email }: { email: string }) {

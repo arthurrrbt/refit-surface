@@ -1,10 +1,9 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { createClient } from "@supabase/supabase-js";
 import { jwtVerify, SignJWT } from "jose";
 import { env } from "@/lib/env";
+import { checkPassword } from "@/lib/security/access";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getSupabaseEnv } from "@/lib/supabase/env";
 
 /**
  * Authentification de l'application mobile, indépendante du fournisseur de base :
@@ -45,14 +44,8 @@ const newRefreshToken = () => randomBytes(32).toString("base64url");
 
 /** Vérifie e-mail + mot de passe et que le compte est gérant. Seule fonction liée à Supabase Auth. */
 export async function verifyCredentials(email: string, password: string): Promise<{ id: string; email: string } | null> {
-  const supabaseEnv = getSupabaseEnv();
-  if (!supabaseEnv) return null;
-  const auth = createClient(supabaseEnv.url, supabaseEnv.key, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data, error } = await auth.auth.signInWithPassword({ email, password });
-  if (error || !data.user) return null;
-  await auth.auth.signOut().catch(() => {}); // la session Supabase n'est pas conservée : l'API émet ses propres jetons
-
-  return (await isAdmin(data.user.id)) ? { id: data.user.id, email: data.user.email ?? email } : null;
+  const user = await checkPassword(email, password); // la session Supabase n'est pas conservée : l'API émet ses propres jetons
+  return user && (await isAdmin(user.id)) ? user : null;
 }
 
 async function signAccess(userId: string, email: string, sessionId: string, audience: Audience) {

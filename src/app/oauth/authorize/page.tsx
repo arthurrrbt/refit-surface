@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { getSessionUser } from "@/lib/auth";
+import { codeEmailFor } from "@/lib/security/login-code";
 import { checkAuthorizeParams } from "@/lib/mcp/oauth";
 import { LoginForm } from "../../connexion/LoginForm";
 import { Consent } from "./Consent";
@@ -45,11 +46,13 @@ async function Authorize({ searchParams }: Pick<PageProps<"/oauth/authorize">, "
   const { user, isAdmin } = await getSessionUser();
 
   if (!user || !isAdmin) {
+    // Mot de passe accepté mais code pas encore saisi : ce n'est pas un refus, la connexion est à reprendre
+    const refused = user && !(await codeEmailFor(user.id));
     return (
       <>
         <h1 className="font-display text-lg font-semibold">Connecter Claude à REFIT</h1>
         <p className="mt-1 mb-8 text-sm text-paper/60">Connectez-vous avec votre compte gérant pour continuer.</p>
-        {user && !isAdmin && <p className="mb-4 text-sm text-red-400">Ce compte n&apos;est pas gérant.</p>}
+        {refused && <p className="mb-4 text-sm text-red-400">Ce compte n&apos;est pas gérant.</p>}
         <LoginForm next={`/oauth/authorize?${query}`} />
       </>
     );

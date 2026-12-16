@@ -16,6 +16,10 @@ Site public + back-office PWA avec agents IA pour REFIT Surface (Saint-Malo), po
 
 - Next.js 16 : `src/proxy.ts` (ex-middleware), `cacheComponents` activé → toute lecture de session/cookies doit être sous `<Suspense>` (voir `AuthGate` dans `src/app/app/layout.tsx`)
 - Auth : `requireUser()` (`src/lib/auth.ts`) dans chaque page, Server Action et Route Handler du back-office ; le proxy n'est qu'une première barrière
+- Connexion gérant : mot de passe + code par e-mail (Resend), imposé dans la base par `is_admin()` (session présente dans
+  `admin_sessions`, 30 jours). Accès ajoutés / retirés dans Paramètres ; activation et mot de passe oublié :
+  `/connexion/activation`. Secours si les e-mails sont en panne (SQL Editor) : `update public.app_admins set code_since = null;`
+  puis, une fois rétabli : `update public.app_admins set code_since = now() where code_email is not null;`
 - Base de données : migrations SQL dans `supabase/migrations/`, RLS partout via `public.is_admin()` (table `app_admins`)
 - Charte : tokens Tailwind dans `src/app/globals.css` (`ink`, `paper`, `accent`, `font-display`…) ; logo SVG dans `src/components/brand/Logo.tsx`
 - Contenus éditables : `src/content/site.ts` (coordonnées) et `src/content/univers.ts` (textes des 5 univers)

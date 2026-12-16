@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { Button } from "@/components/ui/Button";
 import { signIn, type SignInState } from "./actions";
@@ -30,6 +31,9 @@ export function LoginForm({ next }: { next?: string }) {
       <Button type="submit" disabled={pending} className="w-full">
         {pending ? "Connexion…" : "Se connecter"}
       </Button>
+      <Link href="/connexion/activation" className="inline-flex min-h-11 items-center text-sm text-paper/70 underline underline-offset-4 hover:text-paper">
+        Première connexion ou mot de passe oublié
+      </Link>
     </form>
   );
 }

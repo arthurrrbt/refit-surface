@@ -4,6 +4,7 @@ import { company } from "@/content/company";
 import { getSettings } from "@/lib/quotes/data";
 import Loading from "../loading";
 import { PageHeader } from "../ModulePlaceholder";
+import { AccessSection } from "./AccessSection";
 import { SettingsForm } from "./SettingsForm";
 
 export const metadata: Metadata = { title: "Paramètres" };
@@ -11,7 +12,7 @@ export const metadata: Metadata = { title: "Paramètres" };
 export default function SettingsPage() {
   return (
     <>
-      <PageHeader title="Paramètres">Règles de chiffrage appliquées aux nouveaux devis.</PageHeader>
+      <PageHeader title="Paramètres">Chiffrage des nouveaux devis, accès gérants et appareils connectés.</PageHeader>
       <Suspense fallback={<Loading />}>
         <Settings />
       </Suspense>
@@ -35,6 +36,7 @@ async function Settings() {
           <p className="mt-2 text-emerald-700">Toutes les mentions obligatoires sont renseignées.</p>
         )}
       </section>
+      <AccessSection />
     </div>
   );
 }

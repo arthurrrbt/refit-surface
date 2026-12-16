@@ -2,6 +2,9 @@
 -- dans Authentication → Users → « Add user » (e-mail + mot de passe, « Auto confirm »).
 -- Remplacez l'adresse ci-dessous par la vôtre (la casse n'a pas d'importance).
 
+-- Pour ajouter un gérant au quotidien, préférez Paramètres → Accès gérants (connexion protégée par un code e-mail).
+-- Ce script crée un accès par mot de passe seul : réservé à la première installation ou au dépannage.
+
 insert into public.app_admins (user_id)
 select id from auth.users where lower(email) = lower('votre-adresse@exemple.fr')
 on conflict do nothing;

@@ -14,6 +14,11 @@ export const LIMITS = {
   adresses: { max: 120, windowSeconds: 60 },
   jeton: { max: 60, windowSeconds: 60 * 60 }, // renouvellement des jetons de l'application mobile
   connexionCompte: { max: 20, windowSeconds: 60 * 60 }, // échecs de connexion de l'application, par compte (toutes IP confondues)
+  // Codes envoyés par e-mail, par compte et par jour. 5 essais par code : ces plafonds bornent aussi les codes devinables.
+  codeEnvoi: { max: 15, windowSeconds: 24 * 60 * 60 }, // connexion (mot de passe déjà correct)
+  codeAcces: { max: 12, windowSeconds: 24 * 60 * 60 }, // activation / mot de passe oublié
+  codeAccesVisiteur: { max: 4, windowSeconds: 24 * 60 * 60 }, // idem, par IP et adresse : un visiteur ne peut pas épuiser le plafond du compte
+  codeVerif: { max: 30, windowSeconds: 15 * 60 }, // codes saisis ou redemandés, par IP
   photosMobile: { max: 60, windowSeconds: 60 * 60 }, // photos de chantier envoyées par l'application
   oauth: { max: 300, windowSeconds: 60 * 60 }, // jetons du connecteur Claude (requêtes venant des serveurs d'Anthropic, IP partagées)
 } as const;

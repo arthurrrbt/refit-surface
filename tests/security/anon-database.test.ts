@@ -11,7 +11,7 @@ const h = { apikey: key ?? "", Authorization: `Bearer ${key}`, "Content-Type": "
 const privateTables = [
   "contacts", "leads", "products", "jobs", "lead_photos", "quotes", "quote_lines", "invoices", "invoice_lines",
   "events", "followups", "agent_runs", "app_admins", "settings", "document_counters", "invoice_payments",
-  "job_materials", "api_cache", "rate_limits",
+  "job_materials", "api_cache", "rate_limits", "mobile_sessions", "oauth_codes", "admin_sessions", "login_codes",
 ];
 
 test("Anonyme : aucune ligne lisible dans les tables privées", { skip }, async () => {
@@ -31,6 +31,7 @@ test("Anonyme : fonctions sensibles refusées (numérotation, émission, compteu
   for (const [fn, body] of [
     ["emit_invoice", { p_invoice: "00000000-0000-0000-0000-000000000000" }],
     ["next_document_number", { p_kind: "facture" }],
+    ["login_code_check", { p_challenge: "audit", p_code_hash: "audit" }],
     ["rate_limit_hit", { p_key: "audit", p_max: 1, p_window_seconds: 1 }],
   ] as const) {
     const r = await fetch(`${url}/rest/v1/rpc/${fn}`, { method: "POST", headers: h, body: JSON.stringify(body) });
