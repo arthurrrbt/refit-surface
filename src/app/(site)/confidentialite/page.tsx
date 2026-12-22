@@ -15,12 +15,12 @@ export const metadata: Metadata = {
 const simulateur = [
   {
     name: "Simulateur de rénovation (photo de votre pièce)",
-    data: "La photo que vous choisissez, réduite à 1024 pixels de côté et sans ses données techniques (date, appareil, position GPS).",
+    data: "La photo que vous choisissez, réduite à 1024 pixels de côté et sans ses données techniques (date, appareil, position GPS). Si le simulateur échoue : l'étape en cause, le message d'erreur technique et le type d'appareil (par exemple « iPhone, Safari 18 »), sans la photo ni rien qui permette de vous reconnaître.",
     purpose:
       "Repérer automatiquement les surfaces de la pièce (placards, murs, plan de travail…) pour la simulation. Le calcul est fait sur notre serveur en France, par des modèles libres installés chez nous : la photo n'est transmise à aucun autre service ni à aucune intelligence artificielle extérieure. Le rendu des finitions se calcule ensuite dans votre navigateur.",
     basis: "Mesures précontractuelles prises à votre demande (art. 6.1.b).",
     duration:
-      "Aucune : la photo reste en mémoire le temps du calcul (une vingtaine de secondes), puis elle est effacée. Elle n'est enregistrée que si vous la joignez ensuite à une demande de rendez-vous.",
+      "Aucune : la photo reste en mémoire le temps du calcul (une vingtaine de secondes), puis elle est effacée. Elle n'est enregistrée que si vous la joignez ensuite à une demande de rendez-vous. Pour passer de l'accueil au simulateur, une copie reste sur votre appareil (jamais envoyée) : effacée dès l'ouverture du simulateur, et au plus tard 10 minutes après. Les échecs signalés restent dans le journal technique du serveur.",
   },
 ];
 

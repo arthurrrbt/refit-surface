@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { ImageUp, LoaderCircle } from "lucide-react";
 import avant from "@/assets/simulateur/exemple-cuisine-blanche.jpg";
 import apres from "@/assets/simulateur/exemple-cuisine-blanche-vert-foret.jpg";
-import { deposerPhoto } from "@/lib/simulateur/transfert";
+import { deposerPhoto, purgerPhotoPerimee } from "@/lib/simulateur/transfert";
 import { AvantApres } from "./AvantApres";
 
 export function SimulateurAccueil({ priorite = false }: { priorite?: boolean }) {
@@ -20,14 +20,17 @@ export function SimulateurAccueil({ priorite = false }: { priorite?: boolean }) 
   const [ouverture, setOuverture] = useState(false);
 
   // Page du simulateur chargée d'avance : l'ouverture est immédiate une fois la photo choisie (utile sur téléphone)
-  useEffect(() => router.prefetch("/simulateur"), [router]);
+  useEffect(() => {
+    router.prefetch("/simulateur");
+    purgerPhotoPerimee();
+  }, [router]);
 
   const envoyer = async (liste: FileList | null) => {
     const f = liste?.[0];
     if (!f || !(f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name))) return;
     setOuverture(true);
-    await deposerPhoto(f);
-    router.push("/simulateur?depuis=accueil");
+    const id = await deposerPhoto(f);
+    router.push(`/simulateur?photo=${id}`);
   };
 
   return (

@@ -35,7 +35,7 @@ import type { Controle } from "@/lib/simulateur/controle";
 import { finitionsPour, suggerer } from "@/lib/simulateur/suggestions";
 import { ATTENTE_MAX_SERVEUR_MS, detourerSurServeur, versJpeg, zonePrincipale } from "@/lib/simulateur/serveur";
 import { signalerIncident } from "@/lib/simulateur/incident";
-import { reprendrePhoto } from "@/lib/simulateur/transfert";
+import { purgerPhotoPerimee, reprendrePhoto } from "@/lib/simulateur/transfert";
 import type { CarteParcelles, Piece, PieceDetouree, Point, SurfaceType, Zone } from "@/lib/simulateur/types";
 import { formeGrille, grilleZone, niveauParDefaut, repartir } from "@/lib/simulateur/zones";
 import { AvantApres } from "./AvantApres";
@@ -349,24 +349,36 @@ export function Simulateur() {
     [aller, tenterAffinage],
   );
 
-  // Photo déposée depuis l'accueil (?depuis=accueil), ou exemple demandé dans l'adresse (?exemple=cuisine-creme).
-  // Une seule fois par visite de la page : la photo déposée est effacée dès qu'elle est reprise.
-  const departFait = useRef(false);
+  // Photo déposée depuis l'accueil (?photo=identifiant), ou exemple demandé dans l'adresse (?exemple=cuisine-creme).
+  // L'effet peut tourner plusieurs fois pour la même adresse (mode strict de React, page gardée en mémoire par Next et
+  // réaffichée) : reprendrePhoto ne rend la photo qu'une fois (« deja » ensuite), elle n'est donc jamais analysée deux
+  // fois ni déclarée perdue à tort.
   useEffect(() => {
-    if (departFait.current) return;
-    departFait.current = true;
-    const params = new URLSearchParams(location.search);
-    void reprendrePhoto().then((f) => {
-      const ex = exemples.find((e) => e.id === params.get("exemple"));
-      if (f) void demarrer(f);
-      else if (ex) void demarrer(ex);
-      else if (params.get("depuis") === "accueil") {
-        setErreur("La photo n'a pas pu être transmise depuis l'accueil. Choisissez-la de nouveau ci-dessous.");
-        signalerIncident("photo-perdue", "aucune photo reprise après l'envoi depuis l'accueil");
+    let actif = true;
+    const t = setTimeout(async () => {
+      const params = new URLSearchParams(location.search);
+      const idPhoto = params.get("photo");
+      if (idPhoto) {
+        const f = await reprendrePhoto(idPhoto);
+        if (f === "deja") return;
+        // Photo reçue : analysée même si la page vient d'être quittée (elle n'est rendue qu'une fois)
+        if (f) void demarrer(f);
+        else if (actif) {
+          setErreur("La photo n'a pas pu être transmise depuis l'accueil. Choisissez-la de nouveau ci-dessous.");
+          signalerIncident("photo-perdue", "aucune photo reprise après l'envoi depuis l'accueil");
+        }
+        // Adresse nettoyée : un rechargement plus tard ne redemande pas la photo
+        if (actif) history.replaceState(history.state, "", "/simulateur");
+        return;
       }
-      // Adresse nettoyée : un rechargement plus tard ne redemande pas la photo
-      if (params.has("depuis")) history.replaceState(history.state, "", "/simulateur");
-    });
+      purgerPhotoPerimee();
+      const ex = exemples.find((e) => e.id === params.get("exemple"));
+      if (ex && actif) void demarrer(ex);
+    }, 0);
+    return () => {
+      actif = false;
+      clearTimeout(t);
+    };
   }, [demarrer]);
 
   // ─── Rendu : calculé seulement à la demande (« Voir le résultat »), une fois surfaces et finitions choisies ───
