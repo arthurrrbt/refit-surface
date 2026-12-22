@@ -104,3 +104,24 @@ chaque erreur corrigée** (date + règle courte). En fin de série de travaux, l
   commit de `src/lib/mobile` ou `src/app/api/v1`, et migration appliquée et vérifiée avant le commit qui l'utilise.
 - 2026-11 · Un astérisque générique ne vaut pas source : chaque chiffre affiché renvoie à un document nommé et daté
   (consigné dans `docs/sources.md`), sinon on le retire.
+- 2026-12 · La CSP (`next.config.ts`, connect-src) bloque `fetch("blob:…")` et `fetch("data:…")` : passer par un canvas
+  (`toDataURL`/`toBlob`) ou `atob`. Le WebAssembly du simulateur exige `'wasm-unsafe-eval'`.
+- 2026-12 · Compilateur React (lint `react-hooks/refs`) : ne jamais lire un ref pendant le rendu ni dans une fonction
+  passée en JSX depuis le rendu ; lire la valeur sur `e.currentTarget` dans le gestionnaire.
+- 2026-12 · Le volet navigateur de l'app met en pause les animations CSS quand il est en arrière-plan (page qui semble
+  vide) : vérifier un rendu animé avec Playwright (`C:\dev\outils\audit`), pas sur cette seule capture.
+- 2026-12 · Tests de bout en bout du rendez-vous : lancer le serveur « refit-dev-test » (e-mail et agenda coupés par
+  variables d'environnement), puis supprimer les données de test de Supabase et vérifier qu'il n'en reste aucune.
+- 2026-12 · Simulateur : SAM en lot n'est pas plus rapide qu'un appel par point ; ses masques bruts débordent et
+  doivent être nettoyés (stabilité, recouvrement, filtre guidé). SegFormer / MaskFormer (ADE20K) : licence non
+  commerciale, interdits. Vérifier la licence de tout modèle avant de l'essayer.
+- 2026-12 · « 500+ finitions » ajouté sans document source puis retiré : relire la règle des chiffres sourcés AVANT
+  d'écrire un argument chiffré, pas en relecture finale.
+- 2026-12 · Détourage serveur (services/detourage) : mesurer sur le VPS, pas sur le PC (PyTorch processeur ≈ 2× plus
+  rapide sous Linux). Grounding DINO est sensible à la liste de mots : chercher les murs à part, seuils par mot, et
+  revérifier TOUTES les photos d'essai après chaque mot ajouté. L'export ONNX de Grounding DINO (transformers.js) est
+  inutilisable (carré 800 px, masque de remplissage faux, une seule expression reconnue) : rester en Python.
+- 2026-12 · La promesse « la photo reste sur votre appareil » figurait à 7 endroits (pages, FAQ, llms.txt) : tout
+  changement du parcours de la photo se reporte partout ET dans /confidentialite (chercher « appareil », « envoyé »).
+- 2026-12 · `pkill -f motif` lancé par ssh tue aussi le shell distant dont la ligne contient le motif (sortie 255) :
+  écrire le motif avec un crochet (`pkill -f "[s]erveur.py"`).
