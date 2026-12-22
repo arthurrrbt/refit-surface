@@ -12,7 +12,20 @@ export const metadata: Metadata = {
 
 // Rédigée à partir des traitements présents dans le code : formulaires /devis et /rendez-vous,
 // signature en ligne /signature, back-office (CRM, devis, factures, chantiers), agents IA, stockage Supabase.
+const simulateur = [
+  {
+    name: "Simulateur de rénovation (photo de votre pièce)",
+    data: "La photo que vous choisissez, réduite à 1024 pixels de côté et sans ses données techniques (date, appareil, position GPS).",
+    purpose:
+      "Repérer automatiquement les surfaces de la pièce (placards, murs, plan de travail…) pour la simulation. Le calcul est fait sur notre serveur en France, par des modèles libres installés chez nous : la photo n'est transmise à aucun autre service ni à aucune intelligence artificielle extérieure. Le rendu des finitions se calcule ensuite dans votre navigateur.",
+    basis: "Mesures précontractuelles prises à votre demande (art. 6.1.b).",
+    duration:
+      "Aucune : la photo reste en mémoire le temps du calcul (une vingtaine de secondes), puis elle est effacée. Elle n'est enregistrée que si vous la joignez ensuite à une demande de rendez-vous.",
+  },
+];
+
 const treatments = [
+  ...(site.simulateur ? simulateur : []),
   {
     name: "Demande de devis (formulaire du site)",
     data: "Nom, prénom, e-mail, téléphone, code postal, ville, type de client (particulier ou professionnel), société, description du projet, surfaces et dimensions, photos que vous envoyez.",
@@ -73,7 +86,7 @@ const treatments = [
 
 export default function ConfidentialitePage() {
   return (
-    <LegalPage eyebrow="Données personnelles" title="Politique de confidentialité" updated="20 novembre 2026">
+    <LegalPage eyebrow="Données personnelles" title="Politique de confidentialité" updated="22 décembre 2026">
       <section>
         <h2>Responsable du traitement</h2>
         <p>
@@ -133,8 +146,8 @@ export default function ConfidentialitePage() {
             <tr>
               <td>OVH SAS (France)</td>
               <td>
-                Hébergement et affichage du site, sur un serveur loué et administré pour {company.name} par un
-                prestataire lié par un accord de sous-traitance
+                Hébergement et affichage du site{site.simulateur ? ", et repérage des surfaces du simulateur," : ""} sur un serveur loué et administré
+                pour {company.name} par un prestataire lié par un accord de sous-traitance
               </td>
               <td>France (Gravelines)</td>
               <td>Aucun transfert hors de l&apos;Union européenne ; accord de traitement des données (DPA) d&apos;OVHcloud</td>

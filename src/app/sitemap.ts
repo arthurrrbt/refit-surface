@@ -9,7 +9,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (!site.launched) return [];
   // La galerie n'est listée qu'une fois des réalisations publiées (vide, elle est en noindex)
   const gallery = (await getPublishedProjects()).length ? ["/realisations"] : [];
-  const main = ["/", ...univers.map((u) => `/${u.slug}`), ...gallery, "/devis", "/rendez-vous", "/contact"];
+  const main = ["/", ...univers.map((u) => `/${u.slug}`), ...(site.simulateur ? ["/simulateur"] : []), ...gallery, "/a-propos", "/devis", "/rendez-vous", "/contact"];
   // Pages locales « prestation × ville » (ex. /glass/rennes)
   const local = univers.flatMap((u) => villesFor(u.slug).map((v) => `/${u.slug}/${v.slug}`));
   const legal = ["/mentions-legales", "/confidentialite", "/cgv"];

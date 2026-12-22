@@ -191,6 +191,23 @@ Après chaque modification publiée sur GitHub :
 ssh refit@ADRESSE_IP "~/app/deploy/deploy.sh"
 ```
 
+## Service de détourage du simulateur (facultatif)
+
+Repère les surfaces des photos du simulateur avec deux modèles libres (Grounding DINO + SAM 2.1, licence Apache 2.0),
+sur le processeur du serveur, sans API ni carte graphique : environ 20 s par photo, une photo à la fois, la photo est
+gardée en mémoire puis oubliée. Sans ce service, le simulateur garde son analyse dans le navigateur.
+
+Installation (une fois), depuis votre PC :
+
+```
+ssh refit@ADRESSE_IP "bash ~/app/services/detourage/installer.sh"
+ssh -t ubuntu@ADRESSE_IP "sudo cp /home/refit/app/deploy/refit-detourage.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now refit-detourage"
+ssh refit@ADRESSE_IP "echo DETOURAGE_URL=http://127.0.0.1:8100 >> ~/app/.env.production && ~/app/deploy/deploy.sh"
+```
+
+Après une modification de `services/detourage/` : relancer `installer.sh` puis `sudo systemctl restart refit-detourage`.
+Vérifier : `curl -s 127.0.0.1:8100/sante` (sur le serveur) et `journalctl -u refit-detourage -n 30`.
+
 ## En cas de problème
 
 | Symptôme | Commande |
@@ -198,6 +215,7 @@ ssh refit@ADRESSE_IP "~/app/deploy/deploy.sh"
 | Le site ne répond pas | `journalctl -u refit-surface -n 50` |
 | Problème de certificat / HTTPS | `journalctl -u caddy -n 50` |
 | Redémarrer le site | `sudo systemctl restart refit-surface` |
+| Le simulateur n'utilise plus le serveur | `journalctl -u refit-detourage -n 50` puis `sudo systemctl restart refit-detourage` |
 
 ## Entretien
 

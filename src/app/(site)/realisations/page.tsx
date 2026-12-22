@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { CtaBand } from "@/components/site/CtaBand";
 import { GalleryGrid } from "@/components/site/GalleryGrid";
 import { ComingSoon, PageIntro } from "@/components/site/PageIntro";
+import { RappelSimulateur } from "@/components/site/RappelSimulateur";
 import { getPublishedProjects } from "@/lib/gallery";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -27,6 +28,7 @@ export default function RealisationsPage({ searchParams }: PageProps<"/realisati
       <Suspense fallback={<div className="min-h-[50vh]" />}>
         <Gallery searchParams={searchParams} />
       </Suspense>
+      <RappelSimulateur titre="Envie de voir votre propre pièce transformée ?" />
       <CtaBand />
     </>
   );

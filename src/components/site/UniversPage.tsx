@@ -5,6 +5,7 @@ import { CtaBand } from "@/components/site/CtaBand";
 import Image from "next/image";
 import { VideoReel } from "@/components/site/VideoReel";
 import { universPhoto, universVideo } from "@/content/media";
+import { RappelSimulateur } from "@/components/site/RappelSimulateur";
 import { RecentProjects } from "@/components/site/RecentProjects";
 import { getPublishedProjects } from "@/lib/gallery";
 import { SunToday } from "@/components/site/SunToday";
@@ -19,7 +20,7 @@ import { trajet, villesFor, type Ville } from "@/content/villes";
 const LOCAL: Record<UniversSlug, { heading: string; title: string; short: string }> = {
   home: { heading: "Relooking de cuisine et de mobilier sans travaux", title: "Relooking cuisine et meubles", short: "revêtements adhésifs Cover Styl' posés sur vos meubles, sans démolition." },
   glass: { heading: "Film solaire et anti-chaleur pour vitrages", title: "Film solaire et anti-chaleur", short: "films Solar Screen contre la chaleur, l'éblouissement et les regards." },
-  pro: { heading: "Rénovation d'hôtels, restaurants et commerces", title: "Rénovation hôtel, restaurant, commerce", short: "mobilier et agencements habillés, sans démolition ni longue fermeture." },
+  pro: { heading: "Rénovation d'hôtels, restaurants et commerces", title: "Rénovation hôtel, restaurant, commerce", short: "mobilier et agencements habillés, sans longue fermeture." },
   boat: { heading: "Rénovation d'intérieurs de bateaux", title: "Rénovation intérieur bateau", short: "carré, cabines et boiseries habillés, à quai ou au sec." },
   van: { heading: "Relooking intérieur de van et camping-car", title: "Relooking van et camping-car", short: "meubles, plan de travail et parois habillés, sans démonter l'aménagement." },
 };
@@ -45,7 +46,7 @@ export function universMetadata(slug: UniversSlug, ville?: Ville): Metadata {
   const u = getUnivers(slug);
   const title = ville ? `${LOCAL[slug].title} ${ville.in}` : u.seoTitle;
   const description = ville
-    ? `${LOCAL[slug].title} ${ville.in} : ${LOCAL[slug].short} Depuis Saint-Malo, environ ${trajet(ville)} de route. Devis gratuit après visite.`
+    ? `${LOCAL[slug].title} ${ville.in} : ${LOCAL[slug].short} Devis gratuit après visite.`
     : u.seoDescription;
   const path = ville ? `/${u.slug}/${ville.slug}` : `/${u.slug}`;
   return {
@@ -304,6 +305,7 @@ export function UniversPage({ slug, ville }: { slug: UniversSlug; ville?: Ville 
       )}
 
       <RecentProjects univers={slug} city={ville?.name} />
+      <RappelSimulateur />
       <CtaBand />
     </>
   );

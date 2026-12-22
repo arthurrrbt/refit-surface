@@ -190,6 +190,29 @@ async function LeadDetailView({ params }: { params: PageProps<"/app/prospects/[i
         </dl>
       </Section>
 
+      {lead.details.projet && (
+        <Section title="Projet du client">
+          <p className="text-sm text-ink/60">
+            {lead.details.projet.source === "simulateur" ? "Préparé avec le simulateur du site" : "Photos et finitions ajoutées à la prise de rendez-vous"}
+          </p>
+          {lead.details.projet.finitions.length > 0 ? (
+            <ul className="mt-3 divide-y divide-ink/10 text-sm">
+              {lead.details.projet.finitions.map((f, i) => (
+                <li key={i} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2">
+                  <span className="font-medium">{f.libelle}</span>
+                  <span className="text-right">
+                    {f.nom}
+                    <span className="block text-xs text-ink/60">{f.reference}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-sm text-ink/60">Aucune finition choisie.</p>
+          )}
+        </Section>
+      )}
+
       {lead.message && (
         <Section title="Message">
           <p className="whitespace-pre-line text-sm text-ink/80">{lead.message}</p>
@@ -205,8 +228,9 @@ async function LeadDetailView({ params }: { params: PageProps<"/app/prospects/[i
                   <li key={p.id}>
                     <a href={p.url} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden rounded-sm bg-mist">
                       {/* eslint-disable-next-line @next/next/no-img-element -- URL signée temporaire */}
-                      <img src={p.url} alt={`Photo ${i + 1}`} className="size-full object-cover" loading="lazy" />
+                      <img src={p.url} alt={p.caption ?? `Photo ${i + 1}`} className="size-full object-cover" loading="lazy" />
                     </a>
+                    {p.caption && <p className="mt-1 text-xs leading-snug text-ink/60">{p.caption}</p>}
                   </li>
                 ),
             )}

@@ -84,7 +84,10 @@ export function AddressAutocomplete({ name, defaultValue = "", type = "adresse",
           typed.current = true;
           setValue(e.target.value);
         }}
-        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        onBlur={(e) => {
+          props.onBlur?.(e);
+          setTimeout(() => setOpen(false), 150);
+        }}
         onKeyDown={(e) => {
           if (!open) return;
           if (e.key === "ArrowDown") {

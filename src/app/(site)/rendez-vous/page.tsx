@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ContactOptions } from "@/components/site/ContactOptions";
 import { PageIntro } from "@/components/site/PageIntro";
+import { site } from "@/content/site";
 import { getAvailableSlots } from "@/lib/booking/slots";
 import { BookingForm } from "./BookingForm";
 
 export const metadata: Metadata = {
-  title: "Prendre rendez-vous",
-  description: "Réservez en ligne une visite et un métrage à domicile ou sur site à Saint-Malo et sur la Côte d'Émeraude.",
+  title: "Prendre rendez-vous : visite et devis gratuits à Saint-Malo",
+  description: `Réservez en ligne une visite et un métrage gratuits à Saint-Malo et sur la Côte d'Émeraude. Joignez vos photos${site.simulateur ? " et la finition choisie dans le simulateur" : ""}.`,
   alternates: { canonical: "/rendez-vous" },
 };
 

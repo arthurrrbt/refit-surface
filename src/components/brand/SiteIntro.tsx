@@ -3,8 +3,11 @@ import { LOGO_PATHS } from "./Logo";
 /**
  * Exécuté avant le premier affichage : joue l'ouverture une seule fois par visite (mémoire de session),
  * jamais si le visiteur a demandé moins d'animations. Sans JavaScript, rien ne s'affiche (le site n'est jamais bloqué).
+ * Fin de l'ouverture (1,9 s) ou premier geste du visiteur (toucher, touche, molette) : la classe intro-play est
+ * retirée. Sans cela, le délai d'apparition du titre restait actif pendant toute la visite et chaque retour
+ * sur l'accueil attendait 2 secondes.
  */
-const DECIDE = `try{var d=document.documentElement,k="refit-intro";if(sessionStorage.getItem(k)||matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("intro-skip")}else{sessionStorage.setItem(k,"1");d.classList.add("intro-play")}}catch(e){}`;
+const DECIDE = `try{var d=document.documentElement,k="refit-intro";if(sessionStorage.getItem(k)||matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("intro-skip")}else{sessionStorage.setItem(k,"1");d.classList.add("intro-play");var e=function(){d.classList.remove("intro-play");d.classList.add("intro-skip")};setTimeout(e,1900);["pointerdown","keydown","wheel"].forEach(function(t){addEventListener(t,e,{once:true,passive:true})})}}catch(e){}`;
 
 /**
  * Ouverture du site avec le logo REFIT : la bande bleue glisse, le R apparaît, E-F-I-T montent l'une après
@@ -27,7 +30,7 @@ export function SiteIntro() {
             </g>
             <path className="intro-band fill-accent" d={LOGO_PATHS.rBand} />
             {LOGO_PATHS.letters.map((d, i) => (
-              <path key={d} className="intro-letter" fill="currentColor" d={d} style={{ animationDelay: `${0.32 + i * 0.08}s` }} />
+              <path key={d} className="intro-letter" fill="currentColor" d={d} style={{ animationDelay: `${0.24 + i * 0.06}s` }} />
             ))}
           </svg>
           <span className="site-intro__surface font-display text-base tracking-(--tracking-brand) text-paper/80 sm:text-xl">SURFACE</span>

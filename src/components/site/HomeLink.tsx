@@ -13,10 +13,13 @@ export function HomeLink({
   children,
   className,
   "aria-label": ariaLabel,
+  current,
 }: {
   children: ReactNode;
   className?: string;
   "aria-label"?: string;
+  /** Onglet du menu : page en cours (soulignée, annoncée aux lecteurs d'écran) */
+  current?: boolean;
 }) {
   const pathname = usePathname();
 
@@ -31,7 +34,7 @@ export function HomeLink({
   };
 
   return (
-    <Link href="/" aria-label={ariaLabel} className={className} onClick={onClick}>
+    <Link href="/" aria-label={ariaLabel} aria-current={current ? "page" : undefined} className={className} onClick={onClick}>
       {children}
     </Link>
   );

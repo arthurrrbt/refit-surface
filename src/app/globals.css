@@ -74,7 +74,7 @@
   display: none;
 }
 .intro-play {
-  --intro-delay: 1.85s;
+  --intro-delay: 1.4s;
 }
 .intro-play .site-intro {
   display: block;
@@ -82,7 +82,7 @@
   inset: 0;
   z-index: 100;
   pointer-events: none; /* ne bloque jamais un clic */
-  animation: intro-done 0s linear 2.4s forwards;
+  animation: intro-done 0s linear 1.85s forwards;
 }
 @keyframes intro-done {
   to { visibility: hidden; }
@@ -95,9 +95,9 @@
   background: var(--color-ink);
   will-change: transform;
   /* Propriétés détaillées : le raccourci « animation » sans nom est mal réécrit par l'optimiseur CSS */
-  animation-duration: 0.8s;
+  animation-duration: 0.65s;
   animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
-  animation-delay: 1.6s;
+  animation-delay: 1.2s;
   animation-fill-mode: both;
 }
 .site-intro__panel--top {
@@ -123,22 +123,22 @@
   align-items: center;
   justify-content: center;
   will-change: transform, opacity;
-  animation: intro-logo-out 0.5s cubic-bezier(0.4, 0, 1, 1) 1.35s both;
+  animation: intro-logo-out 0.4s cubic-bezier(0.4, 0, 1, 1) 1s both;
 }
 @keyframes intro-logo-out {
   to { opacity: 0; transform: translate3d(0, -16px, 0) scale(0.98); }
 }
 .intro-band {
-  animation: intro-band 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
+  animation: intro-band 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
 }
 @keyframes intro-band {
   from { opacity: 0; transform: translate(-36px, -30px); }
 }
 .intro-rbody {
-  animation: intro-fade 0.6s ease-out 0.18s both;
+  animation: intro-fade 0.5s ease-out 0.14s both;
 }
 .intro-letter {
-  animation: intro-letter 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: intro-letter 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes intro-letter {
   from { opacity: 0; transform: translateY(34px); }
@@ -148,7 +148,7 @@
 }
 .site-intro__surface {
   margin-top: 0.9rem;
-  animation: intro-rise-small 0.6s ease-out 0.72s both;
+  animation: intro-rise-small 0.5s ease-out 0.54s both;
 }
 @keyframes intro-rise-small {
   from { opacity: 0; transform: translateY(8px); }
@@ -159,7 +159,7 @@
   width: 4rem;
   height: 2px;
   background: var(--color-accent);
-  animation: intro-rule 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.85s both;
+  animation: intro-rule 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.64s both;
 }
 @keyframes intro-rule {
   from { transform: scaleX(0); }
@@ -182,4 +182,101 @@
 @keyframes finish-in {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: none; }
+}
+
+/* ─── Navigation : retours visuels immédiats ─── */
+/* Onglet du menu : trait bleu sous la page en cours, qui se dessine au survol */
+.nav-underline {
+  position: relative;
+  padding-block: 0.4rem;
+}
+.nav-underline::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--color-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nav-underline:hover::after,
+.nav-underline[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+/* Menu mobile : glisse et apparaît à l'ouverture */
+details[open] > .menu-drop {
+  animation: menu-drop 0.14s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes menu-drop {
+  from { opacity: 0; transform: translate3d(0, -8px, 0); }
+}
+/* Changement de page : le contenu apparaît en fondu court (le titre est lisible dès la première image) */
+.page-in {
+  animation: page-in 0.18s ease-out both;
+}
+/* Opacité seule : une transformation casserait les éléments collants (sticky) des pages pendant l'animation */
+@keyframes page-in {
+  from { opacity: 0.35; }
+}
+/* Barre de chargement en haut de l'écran, lancée dès le clic sur un lien */
+.nav-progress {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 60;
+  height: 3px;
+  pointer-events: none;
+  background: var(--color-accent);
+  transform-origin: left;
+  transform: scaleX(0);
+  opacity: 0;
+}
+.nav-progress[data-state="loading"] {
+  opacity: 1;
+  animation: nav-progress 8s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+}
+.nav-progress[data-state="done"] {
+  opacity: 0;
+  transform: scaleX(1);
+  transition: opacity 0.3s ease 0.1s, transform 0.15s ease-out;
+}
+@keyframes nav-progress {
+  from { transform: scaleX(0.08); }
+  to { transform: scaleX(0.92); }
+}
+/* Sections qui apparaissent au défilement : plus courtes et plus douces (était 0,9 s) */
+.reveal-on [data-reveal] {
+  transition-duration: 0.6s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-in,
+  details[open] > .menu-drop { animation: none; }
+  .nav-underline::after { transition: none; }
+  .nav-progress[data-state="loading"] { animation: none; transform: scaleX(0.6); }
+}
+
+/* ─── Simulateur : balayage pendant l'analyse de la photo ─── */
+/* Calque de la hauteur de la photo avec une bande lumineuse au centre, déplacé d'un bord à l'autre (transform seul : fluide) */
+@keyframes sim-balayage {
+  from { transform: translateY(-50%); }
+  to { transform: translateY(50%); }
+}
+.sim-balayage {
+  background: linear-gradient(to bottom, transparent 42%, rgb(0 180 239 / 0.28) 50%, transparent 58%);
+  animation: sim-balayage 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sim-balayage { animation: none; opacity: 0; }
+}
+/* Mots-clés de l'écran de calcul du simulateur : chaque nouveau mot monte en fondu */
+@keyframes sim-mot {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.sim-mot { animation: sim-mot 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .sim-mot { animation: none; }
 }

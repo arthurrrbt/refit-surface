@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, BadgeCheck, Sailboat } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, Clock3, FileCheck, Layers, Sailboat } from "lucide-react";
+import { SimulateurAccueil } from "@/components/simulateur/SimulateurAccueil";
 import { FinishesSection } from "@/components/site/FinishesSection";
 import { RecentProjects } from "@/components/site/RecentProjects";
 import { CtaBand } from "@/components/site/CtaBand";
@@ -47,6 +48,15 @@ function UniversVisual({ slug }: { slug: UniversSlug }) {
   );
 }
 
+// Les trois arguments lus en un coup d'œil sous le titre (chiffres : données publiées par Cover Styl')
+const arguments_ = [
+  { icone: Clock3, titre: "Sans démolition", texte: "On habille l'existant, en quelques jours." },
+  site.simulateur
+    ? { icone: Layers, titre: "150 finitions à essayer", texte: "Bois, marbre, béton, unis, métal, dans le simulateur." }
+    : { icone: Layers, titre: "Bois, marbre, béton, métal", texte: "Des finitions pour chaque style, choisies sur échantillon." },
+  { icone: FileCheck, titre: "Devis gratuit", texte: "Après une visite et un métrage chez vous." },
+];
+
 const steps = [
   { title: "Votre rendez-vous", text: "Choisissez en ligne un créneau de visite, ou appelez-nous." },
   { title: "Visite et métrage", text: "Nous venons sur place, validons les surfaces et choisissons les finitions avec vous." },
@@ -54,9 +64,13 @@ const steps = [
   { title: "Pose", text: "Une intervention propre et rapide. Vos surfaces sont transformées, sans démolition." },
 ];
 
+const description =
+  `Cuisines, meubles et vitrages rénovés sans travaux à Saint-Malo : revêtements Cover Styl', films Solar Screen, ${site.simulateur ? "simulateur gratuit et " : ""}devis gratuit.`;
+
 export const metadata: Metadata = {
+  description,
   alternates: { canonical: "/" },
-  openGraph: { ...baseOpenGraph, url: "/" },
+  openGraph: { ...baseOpenGraph, description, url: "/" },
 };
 
 // L'entreprise et le site, décrits une fois (identifiants @id repris par les pages de services)
@@ -85,44 +99,80 @@ export default function HomePage() {
         <div className="pointer-events-none absolute inset-0 -z-10 bg-linear-to-r from-ink/90 via-ink/50 to-transparent" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-32 bg-linear-to-t from-ink to-transparent" />
         {/* Téléphone : titre, photo de pose, puis texte. Ordinateur : texte à gauche, photo à droite. */}
-        <div className="relative mx-auto grid min-h-[calc(100svh-5rem)] w-full max-w-7xl content-center gap-x-12 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_auto] xl:grid-cols-[minmax(0,1fr)_25rem]">
+        <div className="relative mx-auto grid min-h-[calc(100svh-5rem)] w-full max-w-7xl content-center gap-x-12 px-4 py-8 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_auto] xl:grid-cols-[minmax(0,1fr)_25rem]">
           <div className="max-w-2xl lg:col-start-1 lg:row-start-1 lg:self-end">
             <p className="hero-rise kicker">Saint-Malo · Côte d&apos;Émeraude</p>
-            <h1 className="hero-rise mt-6 font-display text-4xl font-medium leading-[1.05] tracking-tight text-balance [--rise-delay:60ms] sm:text-6xl">
+            <h1 className="hero-rise mt-4 font-display text-4xl font-medium leading-[1.05] tracking-tight text-balance [--rise-delay:60ms] sm:text-6xl">
               Vos surfaces transformées, sans rien remplacer
             </h1>
+            <p className="hero-rise mt-4 max-w-xl text-base leading-relaxed text-paper/75 [--rise-delay:100ms] sm:mt-6 sm:text-lg">
+              Cuisines, meubles et vitrages rénovés en quelques jours, à Saint-Malo et sur la Côte d&apos;Émeraude.
+            </p>
           </div>
 
-          {/* Le geste de pose : le client voit immédiatement ce qu'est un revêtement adhésif */}
-          <figure className="hero-rise mt-8 w-full max-w-md overflow-hidden rounded-xl bg-ink [--rise-delay:100ms] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:max-w-none lg:self-center">
-            <div className="relative aspect-[4/3] lg:aspect-[4/5]">
-              <Image
-                src={heroExample.src}
-                alt={heroExample.alt}
-                fill
-                priority
-                sizes="(min-width: 1280px) 25rem, (min-width: 1024px) 22rem, (min-width: 448px) 28rem, 100vw"
-                placeholder="blur"
-                className="object-cover object-[50%_55%]"
-              />
+          {site.simulateur ? (
+            /* Le simulateur dès l'ouverture : le client voit tout de suite ce que deviendrait SA pièce */
+            <div className="hero-rise mt-6 w-full max-w-md [--rise-delay:120ms] sm:mt-10 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:max-w-none lg:self-center">
+              <SimulateurAccueil priorite />
             </div>
-            <figcaption className="px-4 py-4">
-              <p className="text-xs text-stone">{heroExample.label}</p>
-              <p className="mt-1 text-sm leading-snug text-paper/80">{heroExample.description}</p>
-            </figcaption>
-          </figure>
+          ) : (
+            /* Sans simulateur : le geste de pose, pour voir immédiatement ce qu'est un revêtement adhésif */
+            <figure className="hero-rise mt-8 w-full max-w-md overflow-hidden rounded-xl bg-ink [--rise-delay:100ms] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:max-w-none lg:self-center">
+              <div className="relative aspect-[4/3] lg:aspect-[4/5]">
+                <Image
+                  src={heroExample.src}
+                  alt={heroExample.alt}
+                  fill
+                  priority
+                  sizes="(min-width: 1280px) 25rem, (min-width: 1024px) 22rem, (min-width: 448px) 28rem, 100vw"
+                  placeholder="blur"
+                  className="object-cover object-[50%_55%]"
+                />
+              </div>
+              <figcaption className="px-4 py-4">
+                <p className="text-xs text-stone">{heroExample.label}</p>
+                <p className="mt-1 text-sm leading-snug text-paper/80">{heroExample.description}</p>
+              </figcaption>
+            </figure>
+          )}
 
           <div className="hero-rise max-w-2xl [--rise-delay:140ms] lg:col-start-1 lg:row-start-2 lg:self-start">
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-paper/75">
-              Nous habillons vos cuisines, meubles et agencements de revêtements adhésifs Cover Styl&apos;, et vos
-              vitrages de films Solar Screen. L&apos;aspect du neuf, sans démolition, posé en quelques jours.
-            </p>
-            <div className="mt-10 flex flex-wrap gap-3">
+            <ul className="mt-8 grid gap-3 sm:grid-cols-3 sm:gap-4">
+              {arguments_.map(({ icone: Icone, titre, texte }) => (
+                <li key={titre} className="flex items-start gap-3 sm:flex-col sm:gap-2">
+                  <Icone className="mt-0.5 size-5 shrink-0 text-accent sm:mt-0" strokeWidth={1.5} aria-hidden />
+                  <span>
+                    <span className="block font-display text-sm font-semibold">{titre}</span>
+                    <span className="block text-sm text-paper/65">{texte}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-8 flex flex-wrap gap-3">
               <ButtonLink href="/rendez-vous">Prendre rendez-vous</ButtonLink>
-              <ButtonLink href="#en-video" variant="outline">
-                Voir la pose en vidéo
-              </ButtonLink>
+              {site.simulateur ? (
+                <ButtonLink href="/simulateur" variant="outline">
+                  Essayer le simulateur
+                </ButtonLink>
+              ) : (
+                <ButtonLink href="#en-video" variant="outline">
+                  Voir la pose en vidéo
+                </ButtonLink>
+              )}
             </div>
+            {/* Preuves réelles uniquement : certification, marques posées, artisan identifié */}
+            <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-paper/70">
+              {site.certifications.map((c) => (
+                <span key={c} className="inline-flex items-center gap-1.5">
+                  <BadgeCheck className="size-4 text-accent" strokeWidth={1.5} aria-hidden />
+                  {c}
+                </span>
+              ))}
+              <span className="inline-flex items-center gap-1.5">
+                <BadgeCheck className="size-4 text-accent" strokeWidth={1.5} aria-hidden />
+                Artisan à Saint-Malo : {site.manager}
+              </span>
+            </p>
           </div>
         </div>
       </section>
@@ -192,12 +242,12 @@ export default function HomePage() {
         <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6">
           <div data-reveal>
             <p className="eyebrow">En vidéo</p>
-          <h2 className="mt-3 font-display text-2xl font-medium tracking-tight sm:text-4xl">
-            Une pose propre, sans démolition
-          </h2>
-          <p className="mt-4 max-w-2xl text-paper/65">
-            Cuisines, vitrages, murs, mobilier : les étapes de la pose, en accéléré.
-          </p>
+            <h2 className="mt-3 font-display text-2xl font-medium tracking-tight sm:text-4xl">
+              Une pose propre, sans démolition
+            </h2>
+            <p className="mt-4 max-w-2xl text-paper/65">
+              Cuisines, vitrages, murs, mobilier : les étapes de la pose, en accéléré.
+            </p>
           </div>
           <div data-reveal className="mt-6">
             <VideoCarousel items={videoCarousel} />

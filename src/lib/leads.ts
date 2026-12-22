@@ -49,10 +49,17 @@ export type LeadDetail = {
   source: string | null;
   message: string | null;
   surfaces: LeadSurface[];
-  details: { objectifs?: string[]; finitions?: string | null; delai?: string | null; contact_saisi?: SubmittedContact };
+  details: {
+    objectifs?: string[];
+    finitions?: string | null;
+    delai?: string | null;
+    contact_saisi?: SubmittedContact;
+    /** Projet joint à une demande de rendez-vous (simulateur ou ajout manuel), finitions relues dans le catalogue */
+    projet?: { source: "simulateur" | "manuel"; piece: string | null; finitions: { libelle: string; nom: string; reference: string }[] };
+  };
   created_at: string;
   contacts: Contact | null;
-  photos: { id: string; url: string | null }[];
+  photos: { id: string; url: string | null; caption: string | null }[];
 };
 
 export function contactName(c: Pick<Contact, "first_name" | "last_name" | "company"> | null) {
@@ -78,21 +85,22 @@ export async function getLead(id: string): Promise<LeadDetail | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("leads")
-    .select("id, univers, status, source, message, surfaces, details, created_at, contacts(*), lead_photos(id, storage_path)")
+    .select("id, univers, status, source, message, surfaces, details, created_at, contacts(*), lead_photos(id, storage_path, caption, created_at)")
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;
 
   const { lead_photos, ...lead } = data as unknown as Omit<LeadDetail, "photos"> & {
-    lead_photos: { id: string; storage_path: string }[];
+    lead_photos: { id: string; storage_path: string; caption: string | null; created_at: string }[];
   };
+  lead_photos.sort((a, b) => a.storage_path.localeCompare(b.storage_path, "fr", { numeric: true }));
   let photos: LeadDetail["photos"] = [];
   if (lead_photos.length) {
     const { data: signed } = await supabase.storage
       .from("lead-photos")
       .createSignedUrls(lead_photos.map((p) => p.storage_path), 60 * 60);
-    photos = lead_photos.map((p, i) => ({ id: p.id, url: signed?.[i]?.signedUrl ?? null }));
+    photos = lead_photos.map((p, i) => ({ id: p.id, url: signed?.[i]?.signedUrl ?? null, caption: p.caption }));
   }
   return { ...lead, photos };
 }

@@ -30,7 +30,16 @@ const preparation: string[] = [
   "Pour un bateau, un van ou un local, prévoyez l’accès et une personne sur place pour nous accueillir.",
 ];
 
-export type RdvConfirmation = { eventId: string; firstName: string; start: string; end: string; location: string };
+/** finitions : relues dans le catalogue du simulateur (jamais un texte saisi) ; photos : nombre de photos jointes. */
+export type RdvConfirmation = {
+  eventId: string;
+  firstName: string;
+  start: string;
+  end: string;
+  location: string;
+  finitions?: { libelle: string; nom: string; reference: string }[];
+  photos?: number;
+};
 
 /**
  * Confirmation envoyée au client après la réservation d'un rendez-vous sur le site.
@@ -45,6 +54,10 @@ export function rdvConfirmationEmail(r: RdvConfirmation) {
   const changeLine = hasPhone
     ? `Pour déplacer ou annuler, répondez à cet e-mail ou appelez le ${company.phone}.`
     : "Pour déplacer ou annuler, répondez simplement à cet e-mail.";
+
+  const finitions = (r.finitions ?? []).slice(0, 8);
+  const nbPhotos = r.photos ?? 0;
+  const lignePhotos = nbPhotos ? `${nbPhotos} photo${nbPhotos > 1 ? "s" : ""} jointe${nbPhotos > 1 ? "s" : ""} à votre demande : Arnaud les aura sous les yeux pour la visite.` : "";
 
   const subject = `Votre rendez-vous REFIT Surface du ${when}`;
 
@@ -79,6 +92,23 @@ export function rdvConfirmationEmail(r: RdvConfirmation) {
       <tr><td style="padding:4px 14px 4px;color:${MUTED};font-size:12px;letter-spacing:1px;">ADRESSE</td></tr>
       <tr><td style="padding:0 14px 12px;">${escape(location)}</td></tr>
     </table>
+    ${
+      finitions.length || nbPhotos
+        ? `<h2 style="margin:28px 0 8px;font-size:15px;">Votre projet</h2>
+    ${
+      finitions.length
+        ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:14px;">
+      ${finitions
+        .map(
+          (f) => `<tr><td style="padding:6px 0;border-bottom:1px solid #eeeeec;color:${MUTED};width:40%;">${escape(f.libelle)}</td><td style="padding:6px 0;border-bottom:1px solid #eeeeec;"><strong>${escape(f.nom)}</strong><br><span style="font-size:12px;color:${MUTED};">${escape(f.reference)}</span></td></tr>`,
+        )
+        .join("")}
+    </table>`
+        : ""
+    }
+    ${lignePhotos ? `<p style="margin:10px 0 0;font-size:13px;color:${MUTED};">${escape(lignePhotos)}</p>` : ""}`
+        : ""
+    }
     <p style="margin:10px 0 0;font-size:13px;color:${MUTED};">Le fichier joint « rendez-vous-refit-surface.ics » ajoute ce rendez-vous à votre agenda (Google, Outlook, iPhone).</p>
 
     ${
@@ -108,6 +138,7 @@ export function rdvConfirmationEmail(r: RdvConfirmation) {
     `Date : ${when}`,
     `Adresse : ${location}`,
     "Visite et métrage d'environ une heure, avec Arnaud Biet.",
+    ...(finitions.length || nbPhotos ? ["", "Votre projet :", ...finitions.map((f) => `- ${f.libelle} : ${f.nom} (${f.reference})`), ...(lignePhotos ? [lignePhotos] : [])] : []),
     "Le fichier joint ajoute ce rendez-vous à votre agenda.",
     ...(preparation.length ? ["", "Pour préparer la visite :", ...preparation.map((p) => `- ${p}`)] : []),
     "",

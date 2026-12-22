@@ -9,7 +9,7 @@ import { LegalLinks } from "./LegalLinks";
 export function SiteFooter() {
   return (
     <footer className="mt-auto border-t border-line bg-ink">
-      <div className="mx-auto grid max-w-7xl gap-12 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr]">
+      <div className="mx-auto grid max-w-7xl gap-12 px-4 py-14 sm:px-6 md:grid-cols-[1.3fr_1fr_0.7fr_1fr]">
         <div>
           <Logo size="md" />
           <p className="mt-6 max-w-sm text-sm leading-relaxed text-paper/70">{site.description}</p>
@@ -23,6 +23,24 @@ export function SiteFooter() {
               <li key={u.slug}>
                 <Link href={`/${u.slug}`} className="text-paper/75 hover:text-accent">
                   {u.name} — {u.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div>
+          <p className="eyebrow">Découvrir</p>
+          <ul className="mt-4 space-y-2 text-sm">
+            {[
+              ...(site.simulateur ? [{ href: "/simulateur", label: "Simulateur" }] : []),
+              { href: "/realisations", label: "Réalisations avant / après" },
+              { href: "/rendez-vous", label: "Prendre rendez-vous" },
+              { href: "/a-propos", label: "À propos" },
+            ].map((l) => (
+              <li key={l.href}>
+                <Link href={l.href} className="text-paper/75 hover:text-accent">
+                  {l.label}
                 </Link>
               </li>
             ))}

@@ -8,7 +8,7 @@ import { DevisForm } from "./DevisForm";
 export const maxDuration = 60;
 
 export const metadata: Metadata = {
-  title: "Demande de devis",
+  title: "Demande de devis : envoyez les photos de votre projet",
   description: "Demandez un devis de rénovation de surfaces ou de pose de films pour vitrages à Saint-Malo.",
   alternates: { canonical: "/devis" },
 };
