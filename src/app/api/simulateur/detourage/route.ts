@@ -88,6 +88,8 @@ export async function POST(request: NextRequest) {
     }
     return NextResponse.json(lu.data, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
+    // Calcul trop long : le service le termine quand même ; on lui laisse le temps avant de relayer une autre photo
+    if (e instanceof Error && e.name === "TimeoutError") pauseJusqua = Date.now() + 20_000;
     console.warn("Détourage serveur indisponible :", e instanceof Error ? e.message : e);
     return indisponible(500);
   } finally {

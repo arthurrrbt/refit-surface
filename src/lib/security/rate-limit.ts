@@ -63,7 +63,10 @@ function fingerprint(ip: string) {
 export async function isRateLimited(action: LimitedAction, ip?: string): Promise<boolean> {
   const { max, windowSeconds } = LIMITS[action];
   const key = `${action}:${fingerprint(ip ?? (await clientIp()))}`;
-  const { data, error } = await createAdminClient().rpc("rate_limit_hit", { p_key: key, p_max: max, p_window_seconds: windowSeconds });
+  // Délai borné : un compteur qui ne répond plus ne doit pas bloquer la requête (ni une place qu'elle garde)
+  const { data, error } = await createAdminClient()
+    .rpc("rate_limit_hit", { p_key: key, p_max: max, p_window_seconds: windowSeconds })
+    .abortSignal(AbortSignal.timeout(5000));
   if (error) {
     console.warn(`Limitation de débit indisponible (${action}) : ${error.message}`);
     return false;
