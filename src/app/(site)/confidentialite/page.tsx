@@ -20,7 +20,7 @@ const simulateur = [
       "Repérer automatiquement les surfaces de la pièce (placards, murs, plan de travail…) pour la simulation. Le calcul est fait sur notre serveur en France, par des modèles libres installés chez nous : la photo n'est transmise à aucun autre service ni à aucune intelligence artificielle extérieure. Le rendu des finitions se calcule ensuite dans votre navigateur.",
     basis: "Mesures précontractuelles prises à votre demande (art. 6.1.b).",
     duration:
-      "Aucune : la photo reste en mémoire le temps du calcul (une vingtaine de secondes), puis elle est effacée. Elle n'est enregistrée que si vous la joignez ensuite à une demande de rendez-vous. Pour passer de l'accueil au simulateur, une copie reste sur votre appareil (jamais envoyée) : effacée dès l'ouverture du simulateur, et au plus tard 10 minutes après. Les échecs signalés restent dans le journal technique du serveur.",
+      "Aucune : la photo reste en mémoire le temps du calcul (une vingtaine de secondes), puis elle est effacée. Elle n'est enregistrée que si vous la joignez ensuite à une demande de rendez-vous. Pendant l'analyse, une copie de votre photo d'origine reste sur votre appareil (jamais envoyée sous cette forme), pour reprendre le calcul si la page se recharge : elle est effacée dès la fin de l'analyse ; si la page est fermée avant, elle est effacée à votre prochaine visite de l'accueil ou du simulateur, plus de 10 minutes après. Les échecs signalés restent dans le journal technique du serveur.",
   },
 ];
 

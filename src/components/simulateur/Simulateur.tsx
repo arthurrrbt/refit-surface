@@ -56,6 +56,11 @@ const ETAPES: { id: Etape; nom: string }[] = [
 ];
 
 const DUREE_MIN_ANALYSE = 900;
+/** Adresse du simulateur réécrite seulement s'il est affiché : jamais sur une autre page quittée entre-temps. */
+function remplacerAdresse(adresse: string) {
+  if (location.pathname === "/simulateur") history.replaceState(null, "", adresse);
+}
+
 const MESSAGE_MEMOIRE =
   "Votre appareil a manqué de mémoire pendant l'analyse et a rechargé la page. Fermez quelques onglets ou applications, puis réessayez, ou choisissez une photo plus légère (une capture d'écran de la photo convient).";
 const MESSAGE_PRISE_DE_VUE =
@@ -272,13 +277,13 @@ export function Simulateur() {
       // Photo du visiteur gardée en lieu sûr pendant l'analyse, et son identifiant dans l'adresse : si le téléphone
       // recharge la page (mémoire), l'analyse reprend toute seule. Effacée à la fin de l'analyse, réussie ou non.
       const idPhoto = exemple ? null : (depot ?? (await deposerPhoto(entree as File, true)));
-      if (photoId.current === id) history.replaceState(null, "", idPhoto ? `/simulateur?photo=${idPhoto}` : "/simulateur");
+      if (photoId.current === id) remplacerAdresse(idPhoto ? `/simulateur?photo=${idPhoto}` : "/simulateur");
       noterCalcul("analyse");
       const finir = () => {
         if (idPhoto) oublierPhoto(idPhoto);
         if (photoId.current !== id) return;
         noterCalcul(null);
-        if (idPhoto) history.replaceState(null, "", "/simulateur");
+        if (idPhoto) remplacerAdresse("/simulateur");
       };
       try {
         const p = await chargerPhoto(exemple ? exemple.photo.src : (entree as File));
@@ -348,7 +353,7 @@ export function Simulateur() {
         }
         const reste = DUREE_MIN_ANALYSE - (performance.now() - debut);
         if (reste > 0) await new Promise((ok) => setTimeout(ok, reste));
-        if (photoId.current !== id) return;
+        if (photoId.current !== id) return finir(); // analyse remplacée : sa copie de secours est effacée
         generation.current++;
         setAnalyse(a);
         setSource(exemple ? "exemples" : viaServeur ? "serveur" : "navigateur");
@@ -412,7 +417,7 @@ export function Simulateur() {
           signalerIncident("photo-perdue", `aucune photo reprise (${interrompu ? `page rechargée pendant ${interrompu}` : "envoi depuis l'accueil"})`);
         }
         // Adresse nettoyée : un rechargement plus tard ne redemande pas la photo
-        history.replaceState(null, "", "/simulateur");
+        remplacerAdresse("/simulateur");
         return;
       }
       purgerPhotoPerimee();
@@ -692,6 +697,8 @@ export function Simulateur() {
   const recommencer = () => {
     photoId.current++;
     serveurArret.current?.abort();
+    noterCalcul(null);
+    remplacerAdresse("/simulateur");
     derniereAnalyse.current = null;
     setEnvoi(false);
     setDecoupage(null);

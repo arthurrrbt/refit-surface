@@ -88,7 +88,11 @@ async function reprendre(id: string, apresPlantage: boolean): Promise<Reprise> {
   }
   // Page rechargée : la photo n'est plus en mémoire, on la reprend dans la copie locale
   const copie = await lireCopie();
-  if (!copie || copie.id !== id || Date.now() - copie.quand > DUREE_MAX) return { etat: "perdue" };
+  if (copie && Date.now() - copie.quand > DUREE_MAX) {
+    await effacerCopie(); // copie périmée : jamais gardée plus longtemps
+    return { etat: "perdue" };
+  }
+  if (!copie || copie.id !== id) return { etat: "perdue" };
   // Seuls les rechargements en plein calcul (plantage probable) comptent ; un rechargement voulu par le visiteur, non
   if (apresPlantage) {
     const reprises = (copie.reprises ?? 0) + 1;

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { site } from "@/content/site";
 import { env } from "@/lib/env";
 import { lireBorne } from "@/lib/http/lire-borne";
-import { isRateLimited } from "@/lib/security/rate-limit";
+import { clientIp, isLimitReached, isRateLimited } from "@/lib/security/rate-limit";
 import { LIBELLES, PIECES } from "@/lib/simulateur/libelles";
 
 // Détourage du simulateur sur le serveur : relais vers le service local services/detourage (127.0.0.1, même machine).
@@ -43,13 +43,18 @@ export async function POST(request: NextRequest) {
   if (request.headers.get("content-type") !== "image/jpeg") return indisponible(415);
   const annoncee = Number(request.headers.get("content-length") ?? 0);
   if (annoncee > TAILLE_MAX) return indisponible(413);
-  if (await isRateLimited("simulateurServeur")) return indisponible(429);
+  // Deux limites : les appels (réessais compris) et les calculs réellement lancés, seuls coûteux
+  const ip = await clientIp();
+  if (await isRateLimited("simulateurServeur", ip)) return indisponible(429);
+  if (await isLimitReached("simulateurCalcul", ip)) return indisponible(429);
 
   const photo = await lireBorne(request, TAILLE_MAX);
   if (!photo) return indisponible(413);
   // JPEG véritable (signature FF D8 FF) et de taille raisonnable, quoi qu'annonce l'en-tête
   if (photo.length < 1000 || photo.length > TAILLE_MAX || photo[0] !== 0xff || photo[1] !== 0xd8 || photo[2] !== 0xff) return indisponible(400);
 
+  // Tout passage au service compte comme un calcul (abandon et expiration compris), sauf son refus immédiat « occupé »
+  let calculLance = true;
   try {
     const r = await fetch(`${service}/detourer?piece=${piece}`, {
       method: "POST",
@@ -60,6 +65,7 @@ export async function POST(request: NextRequest) {
       cache: "no-store",
     });
     // 503 du service = la photo d'un autre visiteur est en cours : 409, que le simulateur réessaie quelques secondes après
+    if (r.status === 503) calculLance = false;
     if (!r.ok) return indisponible(r.status === 503 ? 409 : 500);
     const lu = reponse.safeParse(await r.json());
     if (!lu.success) {
@@ -70,5 +76,7 @@ export async function POST(request: NextRequest) {
   } catch (e) {
     console.warn("Détourage serveur indisponible :", e instanceof Error ? e.message : e);
     return indisponible(500);
+  } finally {
+    if (calculLance) await isRateLimited("simulateurCalcul", ip);
   }
 }

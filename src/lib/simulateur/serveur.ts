@@ -12,6 +12,8 @@ import type { Piece, Point, SurfaceType, Zone } from "./types";
 export const ATTENTE_MAX_SERVEUR_MS = 55_000;
 /** Serveur occupé par la photo d'un autre visiteur (réponse 409) : nouvel essai après ce délai. */
 const REESSAI_MS = 3_000;
+/** Durée d'un calcul sur le serveur : plus de nouvel essai s'il ne reste pas ce temps avant la fin de l'attente. */
+const CALCUL_MS = 22_000;
 
 /** Photo → JPEG, à faire AVANT de transférer ses pixels au calcul en arrière-plan (ils n'y sont plus lisibles ensuite). */
 export function versJpeg(img: ImageRGBA, qualite = 0.88): Promise<Blob> {
@@ -68,6 +70,7 @@ export async function detourerSurServeur(jpeg: Blob, piece: Piece, annulation?: 
   const annuler = () => arret.abort();
   annulation?.addEventListener("abort", annuler, { once: true });
   if (annulation?.aborted) arret.abort();
+  const debut = Date.now();
   try {
     let r: Response;
     for (;;) {
@@ -78,6 +81,8 @@ export async function detourerSurServeur(jpeg: Blob, piece: Piece, annulation?: 
         signal: arret.signal,
       });
       if (r.status !== 409) break;
+      // Un calcul lancé trop tard serait abandonné avant sa fin : temps de serveur perdu pour le visiteur suivant
+      if (Date.now() - debut + REESSAI_MS + CALCUL_MS > ATTENTE_MAX_SERVEUR_MS) return null;
       // Une photo à la fois sur le serveur : on attend son tour (dans la limite d'attente)
       await new Promise<void>((ok, ko) => {
         const t = setTimeout(ok, REESSAI_MS);
