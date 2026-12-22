@@ -34,6 +34,7 @@ import type { CoucheDemande, ImageRGBA, ResultatAnalyse, ResultatRendu } from "@
 import type { Controle } from "@/lib/simulateur/controle";
 import { finitionsPour, suggerer } from "@/lib/simulateur/suggestions";
 import { ATTENTE_MAX_SERVEUR_MS, detourerSurServeur, versJpeg, zonePrincipale } from "@/lib/simulateur/serveur";
+import { signalerIncident } from "@/lib/simulateur/incident";
 import { reprendrePhoto } from "@/lib/simulateur/transfert";
 import type { CarteParcelles, Piece, PieceDetouree, Point, SurfaceType, Zone } from "@/lib/simulateur/types";
 import { formeGrille, grilleZone, niveauParDefaut, repartir } from "@/lib/simulateur/zones";
@@ -260,7 +261,24 @@ export function Simulateur() {
           if (ancienne) liberer(ancienne.url);
           return { url, largeur: p.largeur, hauteur: p.hauteur };
         });
-        // Détourage précis en parallèle (photos du visiteur seulement : les exemples ont des contours préparés)
+
+        // Détourage sur le serveur REFIT (≈ 20 s), lancé dès maintenant, EN MÊME TEMPS que l'analyse du navigateur :
+        // le visiteur n'attend que le plus long des deux, pas leur somme. Pièce envoyée : la cuisine, celle que
+        // l'analyse retient par défaut pour une photo de visiteur (voir etiqueter dans analyse.ts).
+        const debutServeur = performance.now();
+        const surServeur = jpeg ? detourerSurServeur(jpeg, "cuisine") : null;
+
+        const r = await moteur.analyser(p.petite, p.grande, {
+          piece: exemple?.piece,
+          zonesFournies: exemple?.zones,
+          progres: (texte, part) => setProgres({ texte, part }),
+        });
+        let a: ResultatAnalyse = exemple
+          ? { ...r, moteur: "exemples", style: exemple.style, zonePrincipale: exemple.zonePrincipale, pieceDetectee: true }
+          : r;
+        // Détourage précis du navigateur (retouches au doigt, affinage si le serveur ne répond pas), lancé APRÈS
+        // l'analyse pour ne pas lui prendre le processeur : il se prépare pendant l'attente du serveur.
+        // Photos du visiteur seulement : les exemples ont des contours préparés.
         if (!exemple && detourageEnvisageable()) {
           setPrecis({ etat: "preparation", texte: "Préparation du détourage précis", part: 0 });
           detoureur
@@ -276,21 +294,11 @@ export function Simulateur() {
               if (photoId.current === id) setPrecis({ etat: "indisponible", raison: "Détourage précis indisponible sur cet appareil : retouchez au doigt si besoin." });
             });
         } else setPrecis({ etat: "inactif" });
-
-        const r = await moteur.analyser(p.petite, p.grande, {
-          piece: exemple?.piece,
-          zonesFournies: exemple?.zones,
-          progres: (texte, part) => setProgres({ texte, part }),
-        });
-        let a: ResultatAnalyse = exemple
-          ? { ...r, moteur: "exemples", style: exemple.style, zonePrincipale: exemple.zonePrincipale, pieceDetectee: true }
-          : r;
-        // Détourage sur le serveur REFIT (≈ 20 s) : s'il répond à temps, ses contours remplacent ceux du navigateur.
+        // Réponse du serveur : si elle arrive à temps, ses contours remplacent ceux du navigateur.
         // Sinon (occupé, trop lent, hors ligne), on garde l'analyse du navigateur, sans message d'erreur.
         let viaServeur = false;
-        if (jpeg && r.carte && photoId.current === id) {
+        if (surServeur && r.carte && photoId.current === id) {
           const carte = r.carte;
-          const debutServeur = performance.now();
           const suivre = () => {
             const t = (performance.now() - debutServeur) / 1000;
             setProgres({ texte: ETAPES_SERVEUR[Math.min(ETAPES_SERVEUR.length - 1, Math.floor(t / 4.5))], part: 0.5 + 0.47 * Math.min(1, (t * 1000) / ATTENTE_MAX_SERVEUR_MS) });
@@ -298,7 +306,7 @@ export function Simulateur() {
           suivre();
           const minuteur = setInterval(suivre, 500);
           try {
-            const zs = await detourerSurServeur(jpeg, r.piece);
+            const zs = await surServeur;
             if (zs && photoId.current === id) {
               const adoptees = (await moteur.adopter(zs)).map((z) => avecForme(z, carte));
               a = { ...r, moteur: "serveur", zones: adoptees, zonePrincipale: zonePrincipale(adoptees, r.piece) };
@@ -332,6 +340,7 @@ export function Simulateur() {
           tenterAffinage(id);
         }
       } catch (e) {
+        if (!exemple) signalerIncident(e instanceof ErreurPhoto ? "lecture" : "analyse", e instanceof ErreurPhoto ? `${e.message} (${e.detail ?? "sans détail"})` : e instanceof Error ? `${e.name}: ${e.message}` : String(e));
         if (photoId.current !== id) return;
         setErreur(e instanceof ErreurPhoto ? e.message : "L'analyse n'a pas abouti. Essayez avec une autre photo, ou avec l'un des exemples.");
         setEtape("photo");
@@ -340,15 +349,24 @@ export function Simulateur() {
     [aller, tenterAffinage],
   );
 
-  // Photo déposée depuis l'accueil, ou exemple demandé dans l'adresse (?exemple=cuisine-creme)
+  // Photo déposée depuis l'accueil (?depuis=accueil), ou exemple demandé dans l'adresse (?exemple=cuisine-creme).
+  // Une seule fois par visite de la page : la photo déposée est effacée dès qu'elle est reprise.
+  const departFait = useRef(false);
   useEffect(() => {
-    const t = setTimeout(() => {
-      const f = reprendrePhoto();
-      const ex = exemples.find((e) => e.id === new URLSearchParams(location.search).get("exemple"));
+    if (departFait.current) return;
+    departFait.current = true;
+    const params = new URLSearchParams(location.search);
+    void reprendrePhoto().then((f) => {
+      const ex = exemples.find((e) => e.id === params.get("exemple"));
       if (f) void demarrer(f);
       else if (ex) void demarrer(ex);
-    }, 0);
-    return () => clearTimeout(t);
+      else if (params.get("depuis") === "accueil") {
+        setErreur("La photo n'a pas pu être transmise depuis l'accueil. Choisissez-la de nouveau ci-dessous.");
+        signalerIncident("photo-perdue", "aucune photo reprise après l'envoi depuis l'accueil");
+      }
+      // Adresse nettoyée : un rechargement plus tard ne redemande pas la photo
+      if (params.has("depuis")) history.replaceState(history.state, "", "/simulateur");
+    });
   }, [demarrer]);
 
   // ─── Rendu : calculé seulement à la demande (« Voir le résultat »), une fois surfaces et finitions choisies ───

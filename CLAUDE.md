@@ -135,3 +135,9 @@ chaque erreur corrigée** (date + règle courte). En fin de série de travaux, l
   écrire le motif avec un crochet (`pkill -f "[s]erveur.py"`).
 - 2026-12 · Caddy remplace toute réponse 502 / 503 / 504 du site par la page de maintenance (servie en GET : un POST
   reçoit alors 405). Une route API ne renvoie jamais ces codes : 500 ou 429 pour « service indisponible / occupé ».
+- 2026-12 · Photo passée d'une page à l'autre (accueil → /simulateur) : jamais seulement en mémoire. Un rechargement
+  (nouvelle version du site, iPhone qui libère la mémoire après l'appareil photo) la perd : copie IndexedDB (transfert.ts).
+- 2026-12 · Photos sur iPhone : lecture par balise image d'abord (HEIC, orientation EXIF), createImageBitmap en secours.
+  Les échecs du simulateur chez les visiteurs sont dans `journalctl -u refit-surface | grep "Simulateur, incident"`.
+- 2026-12 · Simulateur : la photo part au serveur dès sa lecture, en parallèle de l'analyse du navigateur (attente =
+  le plus long des deux, pas la somme) ; le détourage précis du navigateur se prépare ensuite, pendant l'attente.

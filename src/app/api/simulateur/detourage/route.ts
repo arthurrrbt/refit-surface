@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { site } from "@/content/site";
 import { env } from "@/lib/env";
+import { lireBorne } from "@/lib/http/lire-borne";
 import { isRateLimited } from "@/lib/security/rate-limit";
 import { LIBELLES, PIECES } from "@/lib/simulateur/libelles";
 
@@ -31,31 +32,6 @@ const reponse = z.object({
 // Jamais 502 / 503 / 504 : Caddy remplace ces réponses par la page de maintenance (et refuse alors le POST en 405).
 // Le simulateur traite tout échec de la même façon : il garde son propre résultat.
 const indisponible = (status = 500) => NextResponse.json({ zones: [] }, { status, headers: { "Cache-Control": "no-store" } });
-
-/** Lit le corps sans jamais dépasser `max` octets, même si l'en-tête Content-Length manque ou ment. */
-async function lireBorne(request: NextRequest, max: number): Promise<Uint8Array<ArrayBuffer> | null> {
-  const lecteur = request.body?.getReader();
-  if (!lecteur) return new Uint8Array();
-  const morceaux: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await lecteur.read();
-    if (done) break;
-    total += value.length;
-    if (total > max) {
-      await lecteur.cancel();
-      return null;
-    }
-    morceaux.push(value);
-  }
-  const photo = new Uint8Array(total);
-  let pos = 0;
-  for (const m of morceaux) {
-    photo.set(m, pos);
-    pos += m.length;
-  }
-  return photo;
-}
 
 export async function POST(request: NextRequest) {
   if (!site.simulateur) return NextResponse.json({ zones: [] }, { status: 404, headers: { "Cache-Control": "no-store" } });

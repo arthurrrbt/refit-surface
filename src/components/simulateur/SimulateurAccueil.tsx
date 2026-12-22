@@ -6,8 +6,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
-import { ImageUp } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ImageUp, LoaderCircle } from "lucide-react";
 import avant from "@/assets/simulateur/exemple-cuisine-blanche.jpg";
 import apres from "@/assets/simulateur/exemple-cuisine-blanche-vert-foret.jpg";
 import { deposerPhoto } from "@/lib/simulateur/transfert";
@@ -17,12 +17,17 @@ export function SimulateurAccueil({ priorite = false }: { priorite?: boolean }) 
   const router = useRouter();
   const entree = useRef<HTMLInputElement>(null);
   const [survol, setSurvol] = useState(false);
+  const [ouverture, setOuverture] = useState(false);
 
-  const envoyer = (liste: FileList | null) => {
+  // Page du simulateur chargée d'avance : l'ouverture est immédiate une fois la photo choisie (utile sur téléphone)
+  useEffect(() => router.prefetch("/simulateur"), [router]);
+
+  const envoyer = async (liste: FileList | null) => {
     const f = liste?.[0];
     if (!f || !(f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name))) return;
-    deposerPhoto(f);
-    router.push("/simulateur");
+    setOuverture(true);
+    await deposerPhoto(f);
+    router.push("/simulateur?depuis=accueil");
   };
 
   return (
@@ -35,7 +40,7 @@ export function SimulateurAccueil({ priorite = false }: { priorite?: boolean }) 
       onDrop={(e) => {
         e.preventDefault();
         setSurvol(false);
-        envoyer(e.dataTransfer.files);
+        void envoyer(e.dataTransfer.files);
       }}
       className={`overflow-hidden rounded-xl border bg-ink/85 shadow-2xl shadow-black/40 backdrop-blur-sm transition-colors duration-200 ${
         survol ? "border-accent" : "border-line"
@@ -61,10 +66,12 @@ export function SimulateurAccueil({ priorite = false }: { priorite?: boolean }) 
         <button
           type="button"
           onClick={() => entree.current?.click()}
+          disabled={ouverture}
+          aria-busy={ouverture}
           className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-accent px-5 py-3 font-display text-xs font-semibold uppercase tracking-[0.16em] text-ink transition-colors duration-150 hover:bg-paper active:scale-[0.99]"
         >
-          <ImageUp className="size-4" aria-hidden />
-          Essayer avec ma photo
+          {ouverture ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <ImageUp className="size-4" aria-hidden />}
+          {ouverture ? "Ouverture du simulateur…" : "Essayer avec ma photo"}
         </button>
         <p className="mt-2.5 text-center text-xs text-paper/55">
           <span className="hidden lg:inline">ou glissez une photo ici · </span>photo effacée après l’analyse ·{" "}
@@ -72,7 +79,7 @@ export function SimulateurAccueil({ priorite = false }: { priorite?: boolean }) 
             ouvrir le simulateur
           </Link>
         </p>
-        <input ref={entree} type="file" accept="image/*,.heic,.heif" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => envoyer(e.target.files)} />
+        <input ref={entree} type="file" accept="image/*,.heic,.heif" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => void envoyer(e.target.files)} />
       </div>
     </div>
   );

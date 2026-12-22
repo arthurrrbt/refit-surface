@@ -11,7 +11,10 @@ export const TAILLE_RENDU = 1400;
 /** Taille de travail du détourage précis (le modèle lit un carré de 1024) */
 export const TAILLE_DETOURAGE = 1024;
 
-export class ErreurPhoto extends Error {}
+export class ErreurPhoto extends Error {
+  /** Cause technique (journal des incidents), jamais montrée au visiteur */
+  detail?: string;
+}
 
 export function verifierFichier(f: File) {
   const ext = f.name.split(".").pop()?.toLowerCase() ?? "";
@@ -20,28 +23,51 @@ export function verifierFichier(f: File) {
   if (f.size > POIDS_MAX) throw new ErreurPhoto(`Photo trop lourde (${(f.size / 1024 / 1024).toFixed(0)} Mo). Maximum : 20 Mo.`);
 }
 
-async function decoder(source: Blob): Promise<ImageBitmap> {
+/** Photo décodée, quelle que soit la méthode de lecture du navigateur. */
+type Decodee = { image: CanvasImageSource; largeur: number; hauteur: number; liberer: () => void };
+
+const raison = (e: unknown) => (e instanceof Error ? `${e.name}: ${e.message}` : String(e));
+
+async function decoder(source: Blob): Promise<Decodee> {
+  const causes: string[] = [];
+  // 1. Balise image : la méthode la plus répandue. Safari (iPhone) y lit le HEIC, et tous les navigateurs
+  //    redressent la photo d'après son orientation EXIF (photo prise téléphone tourné).
+  const url = URL.createObjectURL(source);
   try {
-    return await createImageBitmap(source, { imageOrientation: "from-image" });
-  } catch {
-    const heic = /heic|heif/i.test(source.type) || (source instanceof File && /\.(heic|heif)$/i.test(source.name));
-    throw new ErreurPhoto(
-      heic
-        ? "Votre navigateur ne sait pas lire le format HEIC. Sur iPhone, utilisez Safari, ou envoyez la photo en JPG (Réglages › Appareil photo › Formats › « Le plus compatible »)."
-        : "Impossible de lire cette photo. Essayez avec une autre photo, au format JPG ou PNG.",
-    );
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    if (img.naturalWidth > 0) return { image: img, largeur: img.naturalWidth, hauteur: img.naturalHeight, liberer: () => URL.revokeObjectURL(url) };
+  } catch (e) {
+    causes.push(`image ${raison(e)}`);
   }
+  URL.revokeObjectURL(url);
+  // 2. createImageBitmap (navigateurs où la balise image échoue, photos très grandes)
+  try {
+    const bmp = await createImageBitmap(source, { imageOrientation: "from-image" });
+    return { image: bmp, largeur: bmp.width, hauteur: bmp.height, liberer: () => bmp.close() };
+  } catch (e) {
+    causes.push(`bitmap ${raison(e)}`);
+  }
+  const heic = /heic|heif/i.test(source.type) || (source instanceof File && /\.(heic|heif)$/i.test(source.name));
+  const erreur = new ErreurPhoto(
+    heic
+      ? "Votre navigateur ne sait pas lire le format HEIC. Sur iPhone, utilisez Safari, ou envoyez la photo en JPG (Réglages › Appareil photo › Formats › « Le plus compatible »)."
+      : "Impossible de lire cette photo. Essayez avec une autre photo, au format JPG ou PNG.",
+  );
+  erreur.detail = `${source.type || "type inconnu"}, ${Math.round(source.size / 1024)} Ko : ${causes.join(" | ")}`;
+  throw erreur;
 }
 
-function pixels(bmp: ImageBitmap, cote: number): ImageRGBA {
-  const echelle = Math.min(1, cote / Math.max(bmp.width, bmp.height));
-  const w = Math.max(1, Math.round(bmp.width * echelle)), h = Math.max(1, Math.round(bmp.height * echelle));
+function pixels(photo: Decodee, cote: number): ImageRGBA {
+  const echelle = Math.min(1, cote / Math.max(photo.largeur, photo.hauteur));
+  const w = Math.max(1, Math.round(photo.largeur * echelle)), h = Math.max(1, Math.round(photo.hauteur * echelle));
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
   const c = canvas.getContext("2d", { willReadFrequently: true })!;
   c.imageSmoothingQuality = "high";
-  c.drawImage(bmp, 0, 0, w, h);
+  c.drawImage(photo.image, 0, 0, w, h);
   const d = c.getImageData(0, 0, w, h);
   return { width: w, height: h, data: d.data };
 }
@@ -52,16 +78,18 @@ export type PhotoChargee = { petite: ImageRGBA; grande: ImageRGBA; detourage: Im
 export async function chargerPhoto(source: File | string): Promise<PhotoChargee> {
   if (source instanceof File) verifierFichier(source);
   const blob = typeof source === "string" ? await (await fetch(source)).blob() : source;
-  const bmp = await decoder(blob);
-  if (Math.min(bmp.width, bmp.height) < COTE_MIN) {
-    bmp.close();
-    throw new ErreurPhoto(`Photo trop petite (${bmp.width} × ${bmp.height} px). Il faut au moins ${COTE_MIN} px de côté pour une simulation lisible.`);
+  const photo = await decoder(blob);
+  try {
+    if (Math.min(photo.largeur, photo.hauteur) < COTE_MIN) {
+      throw new ErreurPhoto(`Photo trop petite (${photo.largeur} × ${photo.hauteur} px). Il faut au moins ${COTE_MIN} px de côté pour une simulation lisible.`);
+    }
+    const grande = pixels(photo, TAILLE_RENDU);
+    const petite = pixels(photo, TAILLE_ANALYSE);
+    const detourage = pixels(photo, TAILLE_DETOURAGE);
+    return { petite, grande, detourage, largeur: grande.width, hauteur: grande.height };
+  } finally {
+    photo.liberer();
   }
-  const grande = pixels(bmp, TAILLE_RENDU);
-  const petite = pixels(bmp, TAILLE_ANALYSE);
-  const detourage = pixels(bmp, TAILLE_DETOURAGE);
-  bmp.close();
-  return { petite, grande, detourage, largeur: grande.width, hauteur: grande.height };
 }
 
 /** Image affichable (data: JPEG) à partir de pixels, réduite si besoin (envoi avec la demande de rendez-vous). */

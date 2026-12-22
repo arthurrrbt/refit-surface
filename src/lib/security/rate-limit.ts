@@ -14,6 +14,7 @@ export const LIMITS = {
   signature: { max: 10, windowSeconds: 60 * 60 },
   adresses: { max: 120, windowSeconds: 60 },
   simulateurServeur: { max: 15, windowSeconds: 60 * 60 }, // photos détourées sur le serveur (≈ 20 s de calcul chacune)
+  simulateurIncident: { max: 20, windowSeconds: 60 * 60 }, // échecs du simulateur signalés par le navigateur (journal du serveur)
   jeton: { max: 60, windowSeconds: 60 * 60 }, // renouvellement des jetons de l'application mobile
   connexionCompte: { max: 20, windowSeconds: 60 * 60 }, // échecs de connexion de l'application, par compte (toutes IP confondues)
   // Codes envoyés par e-mail, par compte et par jour. 5 essais par code : ces plafonds bornent aussi les codes devinables.
