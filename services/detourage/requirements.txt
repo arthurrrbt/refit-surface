@@ -1,6 +1,10 @@
-# Service de détourage (Python 3.13). torch et torchvision viennent de l'index « CPU » de PyTorch (voir installer.sh).
+# Service de détourage (Python 3.13) : versions exactes testées sur le serveur le 22/12/2026.
+# torch et torchvision viennent de l'index « CPU » de PyTorch (voir installer.sh).
 transformers==5.27.1
-pillow
-numpy
-scipy
-opencv-python-headless
+huggingface-hub==2.8.0
+tokenizers==0.23.3
+safetensors==0.8.0
+pillow==13.0.0
+numpy==2.5.5
+scipy==1.18.1
+opencv-python-headless==5.1.0.95

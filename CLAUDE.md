@@ -69,6 +69,14 @@ Publication type : `refit-tests` + `refit-securite` (si espace gérant / base) �
 `git push origin main` + `git push ovh main` → `ssh refit@159.173.145.17 "~/app/deploy/deploy.sh"` →
 `refit-verif-en-ligne` (avec les textes attendus).
 
+**Version avec / sans simulateur** (demande du gérant, 22/12/2026). Un seul code, un interrupteur `site.simulateur`
+(`src/content/site.ts`), figé à la construction. Versions nommées : `V22-avec-simulateur` et `V22-sans-simulateur`.
+- Message « SANS SIMULATEUR » : `ssh refit@159.173.145.17 'cd ~/app && sed -i "/^NEXT_PUBLIC_SIMULATEUR=/d" .env.production && echo NEXT_PUBLIC_SIMULATEUR=off >> .env.production && ./deploy/deploy.sh'`,
+  puis `refit-verif-en-ligne` : /simulateur en 404, « Exemple de pose » sur l'accueil, « Réalisations » dans le menu.
+  Le service `refit-detourage` peut rester actif (l'API répond 404) ; le gérant peut l'arrêter s'il veut libérer la mémoire.
+- Message « AVEC SIMULATEUR » : même commande sans le `echo` (la ligne est retirée), puis vérifier /simulateur en 200.
+- Tester en local : serveur « refit-dev-sans-simulateur » (`NEXT_PUBLIC_SIMULATEUR=off`).
+
 Vue d'ensemble en 3D des sous-agents et de leur travail : artefact « Monde des sous-agents REFIT ».
 
 ## Leçons apprises (boucle d'amélioration)

@@ -35,7 +35,7 @@ const treatments = [
   },
   {
     name: "Prise de rendez-vous en ligne",
-    data: "Nom, prénom, e-mail, téléphone, adresse du rendez-vous, univers concerné, précisions éventuelles.",
+    data: "Nom, prénom, e-mail, téléphone, adresse du rendez-vous, univers concerné, précisions éventuelles ; si vous les joignez, vos photos, la simulation du simulateur et les finitions choisies.",
     purpose: "Organiser la visite et le métrage, vous joindre en cas d'imprévu.",
     basis: "Mesures précontractuelles prises à votre demande (art. 6.1.b).",
     duration: "3 ans après notre dernier échange si aucun contrat n'est conclu.",
@@ -117,7 +117,9 @@ export default function ConfidentialitePage() {
           Pour traiter plus vite les demandes, le contenu de votre demande et vos photos peuvent être analysés par un service
           d&apos;intelligence artificielle (Claude, édité par Anthropic) qui prépare un résumé, des questions et un brouillon de réponse.
           Votre e-mail et votre téléphone ne lui sont pas transmis. Aucune décision n&apos;est prise automatiquement : le gérant relit et
-          décide de chaque suite donnée. Vous pouvez vous opposer à cette analyse en nous écrivant.
+          décide de chaque suite donnée. Vous pouvez vous opposer à cette analyse en nous écrivant. Le simulateur, lui, n&apos;utilise
+          aucune intelligence artificielle extérieure : cette analyse ne concerne les photos du simulateur que si vous les joignez
+          ensuite à une demande de rendez-vous.
         </p>
       </section>
 

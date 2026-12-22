@@ -42,7 +42,14 @@ export async function prepareBookingUpload(extensions: string[]): Promise<Upload
 
 /** Champs recopiés dans l'e-mail envoyé à l'adresse saisie : pas de lien, pour qu'on ne puisse pas s'en servir pour hameçonner un tiers. */
 const sansLien = (max: number) =>
-  z.string().trim().max(max).refine((v) => !/https?:|www\.|@|\.(fr|com|net|org|io|ly)\b/i.test(v), "Pas de lien ni d'adresse e-mail dans ce champ.");
+  z
+    .string()
+    .trim()
+    .max(max)
+    .refine(
+      (v) => !/https?:|www\.|@|\/\/|\.(fr|com|net|org|io|ly|info|co|xyz|top|site|online|shop|store|app|link|me|biz|click|live|eu|be|ch|de|uk|us|ru|cn|tk|to|cc|ws|pw|icu|vip|buzz|club|page|dev|ai|gl|gd)\b/i.test(v),
+      "Pas de lien ni d'adresse e-mail dans ce champ.",
+    );
 
 const bookingSchema = z
   .object({
@@ -55,7 +62,7 @@ const bookingSchema = z
     email: z.email().max(200),
     phone: z.string().trim().min(6).max(30),
     address: sansLien(200).pipe(z.string().min(3, "Indiquez l'adresse du rendez-vous.")),
-    postalCode: z.string().trim().max(10).optional(),
+    postalCode: z.string().trim().refine((v) => v === "" || /^\d{5}$/.test(v), "Le code postal compte 5 chiffres.").optional(),
     city: sansLien(80).pipe(z.string().min(1, "Indiquez la ville.")),
     message: z.string().trim().max(2000).optional(),
     marketingConsent: z.boolean(),

@@ -27,6 +27,8 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=read-only
+# Le service ne voit ni le site et ses clés (.env.production), ni les clés SSH, ni le dépôt
+InaccessiblePaths=-/home/refit/app -/home/refit/.ssh -/home/refit/refit-surface.git -/home/refit/detourage-essai
 ProtectKernelTunables=true
 ProtectKernelModules=true
 ProtectControlGroups=true

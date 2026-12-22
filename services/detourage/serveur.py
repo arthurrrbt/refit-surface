@@ -72,7 +72,10 @@ class Gestionnaire(BaseHTTPRequestHandler):
         try:
             debut = time.perf_counter()
             try:
-                image = ImageOps.exif_transpose(Image.open(io.BytesIO(corps))).convert("RGB")
+                brute = Image.open(io.BytesIO(corps), formats=["JPEG"])
+                if max(brute.size) > 8000:
+                    raise ValueError("photo trop grande")
+                image = ImageOps.exif_transpose(brute).convert("RGB")
             except Exception:
                 return self.repondre(400, {"erreur": "image"})
             image.thumbnail((COTE_MAX, COTE_MAX), Image.LANCZOS)

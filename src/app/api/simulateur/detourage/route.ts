@@ -30,19 +30,45 @@ const reponse = z.object({
 
 const indisponible = (status = 503) => NextResponse.json({ zones: [] }, { status, headers: { "Cache-Control": "no-store" } });
 
+/** Lit le corps sans jamais dépasser `max` octets, même si l'en-tête Content-Length manque ou ment. */
+async function lireBorne(request: NextRequest, max: number): Promise<Uint8Array<ArrayBuffer> | null> {
+  const lecteur = request.body?.getReader();
+  if (!lecteur) return new Uint8Array();
+  const morceaux: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await lecteur.read();
+    if (done) break;
+    total += value.length;
+    if (total > max) {
+      await lecteur.cancel();
+      return null;
+    }
+    morceaux.push(value);
+  }
+  const photo = new Uint8Array(total);
+  let pos = 0;
+  for (const m of morceaux) {
+    photo.set(m, pos);
+    pos += m.length;
+  }
+  return photo;
+}
+
 export async function POST(request: NextRequest) {
   if (!site.simulateur) return NextResponse.json({ zones: [] }, { status: 404, headers: { "Cache-Control": "no-store" } });
   const service = env("DETOURAGE_URL");
   if (!service) return indisponible();
 
   const piece = request.nextUrl.searchParams.get("piece") ?? "cuisine";
-  if (!(piece in PIECES)) return indisponible(400);
+  if (!Object.hasOwn(PIECES, piece)) return indisponible(400);
   if (request.headers.get("content-type") !== "image/jpeg") return indisponible(415);
   const annoncee = Number(request.headers.get("content-length") ?? 0);
   if (annoncee > TAILLE_MAX) return indisponible(413);
   if (await isRateLimited("simulateurServeur")) return indisponible(429);
 
-  const photo = new Uint8Array(await request.arrayBuffer());
+  const photo = await lireBorne(request, TAILLE_MAX);
+  if (!photo) return indisponible(413);
   // JPEG véritable (signature FF D8 FF) et de taille raisonnable, quoi qu'annonce l'en-tête
   if (photo.length < 1000 || photo.length > TAILLE_MAX || photo[0] !== 0xff || photo[1] !== 0xd8 || photo[2] !== 0xff) return indisponible(400);
 
