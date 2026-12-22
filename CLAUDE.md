@@ -70,7 +70,7 @@ Publication type : `refit-tests` + `refit-securite` (si espace gérant / base) �
 `refit-verif-en-ligne` (avec les textes attendus).
 
 **Version avec / sans simulateur** (demande du gérant, 22/12/2026). Un seul code, un interrupteur `site.simulateur`
-(`src/content/site.ts`), figé à la construction. Versions nommées : `V22-avec-simulateur` et `V22-sans-simulateur`.
+(`src/content/site.ts`), figé à la construction. Versions nommées (même code) : `V23-avec-simulateur` et `V23-sans-simulateur`.
 - Message « SANS SIMULATEUR » : `ssh refit@159.173.145.17 'cd ~/app && sed -i "/^NEXT_PUBLIC_SIMULATEUR=/d" .env.production && echo NEXT_PUBLIC_SIMULATEUR=off >> .env.production && ./deploy/deploy.sh'`,
   puis `refit-verif-en-ligne` : /simulateur en 404, « Exemple de pose » sur l'accueil, « Réalisations » dans le menu.
   Le service `refit-detourage` peut rester actif (l'API répond 404) ; le gérant peut l'arrêter s'il veut libérer la mémoire.
@@ -133,3 +133,5 @@ chaque erreur corrigée** (date + règle courte). En fin de série de travaux, l
   changement du parcours de la photo se reporte partout ET dans /confidentialite (chercher « appareil », « envoyé »).
 - 2026-12 · `pkill -f motif` lancé par ssh tue aussi le shell distant dont la ligne contient le motif (sortie 255) :
   écrire le motif avec un crochet (`pkill -f "[s]erveur.py"`).
+- 2026-12 · Caddy remplace toute réponse 502 / 503 / 504 du site par la page de maintenance (servie en GET : un POST
+  reçoit alors 405). Une route API ne renvoie jamais ces codes : 500 ou 429 pour « service indisponible / occupé ».

@@ -28,7 +28,9 @@ const reponse = z.object({
   dureeMs: z.number().optional(),
 });
 
-const indisponible = (status = 503) => NextResponse.json({ zones: [] }, { status, headers: { "Cache-Control": "no-store" } });
+// Jamais 502 / 503 / 504 : Caddy remplace ces réponses par la page de maintenance (et refuse alors le POST en 405).
+// Le simulateur traite tout échec de la même façon : il garde son propre résultat.
+const indisponible = (status = 500) => NextResponse.json({ zones: [] }, { status, headers: { "Cache-Control": "no-store" } });
 
 /** Lit le corps sans jamais dépasser `max` octets, même si l'en-tête Content-Length manque ou ment. */
 async function lireBorne(request: NextRequest, max: number): Promise<Uint8Array<ArrayBuffer> | null> {
@@ -80,15 +82,15 @@ export async function POST(request: NextRequest) {
       signal: AbortSignal.timeout(ATTENTE_MS),
       cache: "no-store",
     });
-    if (!r.ok) return indisponible(r.status === 503 ? 503 : 502);
+    if (!r.ok) return indisponible(r.status === 503 ? 429 : 500); // 503 du service = une photo déjà en cours
     const lu = reponse.safeParse(await r.json());
     if (!lu.success) {
       console.warn("Détourage serveur : réponse inattendue", lu.error.issues[0]?.message);
-      return indisponible(502);
+      return indisponible(500);
     }
     return NextResponse.json(lu.data, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     console.warn("Détourage serveur indisponible :", e instanceof Error ? e.message : e);
-    return indisponible(504);
+    return indisponible(500);
   }
 }
