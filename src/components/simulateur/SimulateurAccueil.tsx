@@ -23,14 +23,18 @@ export function SimulateurAccueil({ priorite = false }: { priorite?: boolean }) 
   useEffect(() => {
     router.prefetch("/simulateur");
     purgerPhotoPerimee();
+    // Accueil quitté : Next le garde en mémoire et le réaffiche tel quel au retour. On remet le bouton en état
+    // pour une deuxième photo (sinon il resterait bloqué sur « Ouverture du simulateur… »).
+    return () => setOuverture(false);
   }, [router]);
 
-  const envoyer = async (liste: FileList | null) => {
-    const f = liste?.[0];
+  const envoyer = async (f: File | undefined) => {
     if (!f || !(f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name))) return;
     setOuverture(true);
     const id = await deposerPhoto(f);
     router.push(`/simulateur?photo=${id}`);
+    // Ouverture qui n'aboutit pas (réseau coupé) : le bouton redevient utilisable
+    setTimeout(() => setOuverture(false), 15_000);
   };
 
   return (
@@ -43,7 +47,7 @@ export function SimulateurAccueil({ priorite = false }: { priorite?: boolean }) 
       onDrop={(e) => {
         e.preventDefault();
         setSurvol(false);
-        void envoyer(e.dataTransfer.files);
+        void envoyer(e.dataTransfer.files[0]);
       }}
       className={`overflow-hidden rounded-xl border bg-ink/85 shadow-2xl shadow-black/40 backdrop-blur-sm transition-colors duration-200 ${
         survol ? "border-accent" : "border-line"
@@ -82,7 +86,13 @@ export function SimulateurAccueil({ priorite = false }: { priorite?: boolean }) 
             ouvrir le simulateur
           </Link>
         </p>
-        <input ref={entree} type="file" accept="image/*,.heic,.heif" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => void envoyer(e.target.files)} />
+        <input ref={entree} type="file" accept="image/*,.heic,.heif" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => {
+            const f = e.target.files?.[0];
+            // Champ vidé : choisir de nouveau la même photo déclenchera bien un envoi
+            e.target.value = "";
+            void envoyer(f);
+          }}
+        />
       </div>
     </div>
   );

@@ -15,8 +15,10 @@ export function EtapePhoto({
   const fichier = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
 
-  const choisir = (liste: FileList | null) => {
-    const f = liste?.[0];
+  const choisir = (champ: HTMLInputElement) => {
+    const f = champ.files?.[0];
+    // Champ vidé : reprendre la même photo après une erreur déclenchera bien un nouvel essai
+    champ.value = "";
     if (f) onFichier(f);
   };
 
@@ -32,7 +34,8 @@ export function EtapePhoto({
           onDrop={(e) => {
             e.preventDefault();
             setSurvol(false);
-            choisir(e.dataTransfer.files);
+            const f = e.dataTransfer.files[0];
+            if (f) onFichier(f);
           }}
           className={`flex min-h-72 flex-col items-center justify-center gap-5 rounded-md border-2 border-dashed px-6 py-10 text-center transition-colors duration-200 ${
             survol ? "border-accent bg-accent/10" : "border-line bg-ink-2"
@@ -64,8 +67,8 @@ export function EtapePhoto({
             </button>
           </div>
           <p className="text-xs text-paper/45">JPG, PNG, WEBP ou HEIC · 20 Mo maximum · photo effacée après l’analyse</p>
-          <input ref={fichier} type="file" accept="image/*,.heic,.heif" className="sr-only" tabIndex={-1} onChange={(e) => choisir(e.target.files)} />
-          <input ref={camera} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} onChange={(e) => choisir(e.target.files)} />
+          <input ref={fichier} type="file" accept="image/*,.heic,.heif" className="sr-only" tabIndex={-1} onChange={(e) => choisir(e.target)} />
+          <input ref={camera} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} onChange={(e) => choisir(e.target)} />
         </div>
         {erreur && (
           <p role="alert" className="mt-4 rounded-sm border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm text-red-200">
