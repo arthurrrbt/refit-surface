@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/simulateur/copier-ort.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/simulateur/copier-ort.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -25,6 +27,7 @@
     "jose": "^6.2.14",
     "lucide-react": "^1.52.0",
     "next": "^16.4.6",
+    "onnxruntime-web": "^1.31.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "server-only": "^0.0.1",

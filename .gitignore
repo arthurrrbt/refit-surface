@@ -44,3 +44,6 @@ next-env.d.ts
 
 # page de maintenance générée (npm run maintenance:html)
 /public/maintenance.html
+
+# moteur du détourage, copié depuis node_modules avant dev/build (scripts/simulateur/copier-ort.mjs)
+/public/modeles/ort/

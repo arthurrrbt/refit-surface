@@ -28,6 +28,12 @@ export const site = {
    * Lancé le 27/11/2026 à la demande du gérant. Repasser à false referme le site aux robots.
    */
   launched: true,
+  /**
+   * Simulateur en ligne : page /simulateur, encadré de l'accueil, liens du menu et rappels en bas de page.
+   * NEXT_PUBLIC_SIMULATEUR=off dans .env.production du serveur, puis deploy.sh : le site repasse à la version
+   * « sans simulateur » (photo de pose à l'accueil, « Réalisations » dans le menu). Absent = simulateur affiché.
+   */
+  simulateur: process.env.NEXT_PUBLIC_SIMULATEUR !== "off",
 };
 
 export const hasPhone = /\d{6,}/.test(site.phone.replace(/\s/g, ""));

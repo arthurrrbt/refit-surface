@@ -1,0 +1,79 @@
+"use client";
+
+// Bloc simulateur du haut de l'accueil : un avant / après animé (simulation sur une photo d'illustration, contours
+// tracés par Grounding DINO + SAM 2.1 puis ajustés aux bords des meubles, voir C:\dev\outils\avant-apres) et l'envoi
+// direct d'une photo, déposée ou choisie, vers la page /simulateur.
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
+import { ImageUp } from "lucide-react";
+import avant from "@/assets/simulateur/exemple-cuisine-blanche.jpg";
+import apres from "@/assets/simulateur/exemple-cuisine-blanche-vert-foret.jpg";
+import { deposerPhoto } from "@/lib/simulateur/transfert";
+import { AvantApres } from "./AvantApres";
+
+export function SimulateurAccueil({ priorite = false }: { priorite?: boolean }) {
+  const router = useRouter();
+  const entree = useRef<HTMLInputElement>(null);
+  const [survol, setSurvol] = useState(false);
+
+  const envoyer = (liste: FileList | null) => {
+    const f = liste?.[0];
+    if (!f || !(f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name))) return;
+    deposerPhoto(f);
+    router.push("/simulateur");
+  };
+
+  return (
+    <div
+      onDragOver={(e) => {
+        e.preventDefault();
+        setSurvol(true);
+      }}
+      onDragLeave={() => setSurvol(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setSurvol(false);
+        envoyer(e.dataTransfer.files);
+      }}
+      className={`overflow-hidden rounded-xl border bg-ink/85 shadow-2xl shadow-black/40 backdrop-blur-sm transition-colors duration-200 ${
+        survol ? "border-accent" : "border-line"
+      }`}
+    >
+      <div className="px-4 pt-4 sm:px-5 sm:pt-5">
+        <p className="font-display text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">Simulateur gratuit</p>
+        <p className="mt-1.5 font-display text-lg font-medium sm:mt-2 sm:text-xl leading-snug text-balance">Visualisez votre cuisine rénovée en 30 secondes</p>
+      </div>
+      <div className="px-4 pt-3 sm:px-5 sm:pt-4">
+        <AvantApres
+          avant={avant}
+          apres={apres}
+          altAvant="Colonnes de cuisine aux façades blanches, four et micro-ondes encastrés"
+          altApres="Les mêmes colonnes simulées avec des façades vert forêt, poignées et électroménager inchangés"
+          demo
+          priorite={priorite}
+          tailles="(min-width: 1280px) 25rem, (min-width: 1024px) 22rem, (min-width: 448px) 28rem, 100vw"
+        />
+        <p className="mt-2 text-xs text-stone">Simulation sur une photo d’illustration : façades en Vert forêt, poignées et électroménager inchangés.</p>
+      </div>
+      <div className="p-4 sm:p-5">
+        <button
+          type="button"
+          onClick={() => entree.current?.click()}
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-accent px-5 py-3 font-display text-xs font-semibold uppercase tracking-[0.16em] text-ink transition-colors duration-150 hover:bg-paper active:scale-[0.99]"
+        >
+          <ImageUp className="size-4" aria-hidden />
+          Essayer avec ma photo
+        </button>
+        <p className="mt-2.5 text-center text-xs text-paper/55">
+          <span className="hidden lg:inline">ou glissez une photo ici · </span>photo effacée après l’analyse ·{" "}
+          <Link href="/simulateur" className="underline underline-offset-2 hover:text-accent">
+            ouvrir le simulateur
+          </Link>
+        </p>
+        <input ref={entree} type="file" accept="image/*,.heic,.heif" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => envoyer(e.target.files)} />
+      </div>
+    </div>
+  );
+}

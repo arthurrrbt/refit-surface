@@ -1,0 +1,40 @@
+# Service systemd du détourage du simulateur (services/detourage). À copier dans /etc/systemd/system/ puis :
+#   sudo systemctl daemon-reload && sudo systemctl enable --now refit-detourage
+# Prérequis : bash services/detourage/installer.sh (en tant que refit), qui installe tout dans /home/refit/detourage.
+[Unit]
+Description=REFIT Surface - détourage du simulateur (Grounding DINO + SAM 2.1)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=refit
+Group=refit
+WorkingDirectory=/home/refit/detourage
+# Écoute uniquement en local : seul le site (même machine) l'appelle
+Environment=DETOURAGE_PORT=8100 DETOURAGE_FILS=4 HF_HOME=/home/refit/detourage/hf HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 PYTHONUNBUFFERED=1
+# Caches éventuels des bibliothèques : dans le /tmp privé du service (le reste du disque est en lecture seule)
+Environment=XDG_CACHE_HOME=/tmp/cache
+ExecStart=/home/refit/detourage/.venv/bin/python serveur.py
+Restart=always
+RestartSec=10
+# Le site passe en premier : le détourage prend le processeur qui reste
+Nice=10
+CPUWeight=50
+
+# Durcissement : le service ne lit que son dossier, n'écrit nulle part (photos gardées en mémoire), pas de réseau sortant
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+IPAddressDeny=any
+IPAddressAllow=localhost
+MemoryMax=3G
+
+[Install]
+WantedBy=multi-user.target

@@ -12,7 +12,8 @@ const isDev = process.env.NODE_ENV !== "production";
  */
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  // 'wasm-unsafe-eval' : moteur de détourage du simulateur (WebAssembly servi par le site, pas de JavaScript évalué)
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${supabaseOrigin}`,
   "font-src 'self'",
@@ -59,6 +60,8 @@ const nextConfig: NextConfig = {
       // Autorisation du connecteur Claude : la page peut être ouverte en fenêtre surgissante par claude.ai,
       // qui doit garder le lien avec elle (COOP assoupli ici seulement ; anti-cadre « frame-ancestors » inchangé)
       { source: "/oauth/:path*", headers: [{ key: "Cross-Origin-Opener-Policy", value: "unsafe-none" }] },
+      // Modèle et moteur du détourage (≈ 28 Mo) : gardés en cache par le navigateur, téléchargés une seule fois
+      { source: "/modeles/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }] },
       // CSP sur les pages, pas sur les PDF (le lecteur PDF du navigateur la supporte mal)
       { source: "/:path((?!.*/pdf$|facture/).*)", headers: [{ key: "Content-Security-Policy", value: csp }] },
     ];

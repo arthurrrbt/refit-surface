@@ -10,8 +10,10 @@ export const LIMITS = {
   devis: { max: 5, windowSeconds: 60 * 60 },
   devisPhotos: { max: 10, windowSeconds: 60 * 60 },
   rendezVous: { max: 5, windowSeconds: 60 * 60 },
+  rdvPhotos: { max: 4, windowSeconds: 60 * 60 }, // lots de photos (8 au plus) jointes à une demande de rendez-vous
   signature: { max: 10, windowSeconds: 60 * 60 },
   adresses: { max: 120, windowSeconds: 60 },
+  simulateurServeur: { max: 15, windowSeconds: 60 * 60 }, // photos détourées sur le serveur (≈ 20 s de calcul chacune)
   jeton: { max: 60, windowSeconds: 60 * 60 }, // renouvellement des jetons de l'application mobile
   connexionCompte: { max: 20, windowSeconds: 60 * 60 }, // échecs de connexion de l'application, par compte (toutes IP confondues)
   // Codes envoyés par e-mail, par compte et par jour. 5 essais par code : ces plafonds bornent aussi les codes devinables.

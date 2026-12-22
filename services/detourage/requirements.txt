@@ -1,0 +1,6 @@
+# Service de détourage (Python 3.13). torch et torchvision viennent de l'index « CPU » de PyTorch (voir installer.sh).
+transformers==5.27.1
+pillow
+numpy
+scipy
+opencv-python-headless
