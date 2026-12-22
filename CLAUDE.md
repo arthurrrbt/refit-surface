@@ -141,3 +141,6 @@ chaque erreur corrigée** (date + règle courte). En fin de série de travaux, l
   Les échecs du simulateur chez les visiteurs sont dans `journalctl -u refit-surface | grep "Simulateur, incident"`.
 - 2026-12 · Simulateur : la photo part au serveur dès sa lecture, en parallèle de l'analyse du navigateur (attente =
   le plus long des deux, pas la somme) ; le détourage précis du navigateur se prépare ensuite, pendant l'attente.
+- 2026-12 · SlimSAM (onnxruntime-web) dans le navigateur fait planter Safari iPhone (« Un problème est survenu ») :
+  plusieurs centaines de Mo pour l'encodeur. Ordinateurs seulement (detourageEnvisageable) ; Safari n'annonce jamais
+  deviceMemory, ne jamais s'y fier seul. Canevas libérés aussitôt (libererCanevas) : iOS plafonne leur mémoire totale.

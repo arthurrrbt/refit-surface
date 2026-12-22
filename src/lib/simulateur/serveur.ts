@@ -2,6 +2,7 @@
 // La photo (JPEG, 1024 px de côté) est analysée puis effacée aussitôt ; seuls les contours reviennent. Tout échec
 // (serveur occupé, trop lent, hors ligne) renvoie null : le simulateur garde alors l'analyse de son navigateur.
 
+import { libererCanevas } from "./photo";
 import type { ImageRGBA } from "./protocole";
 import { LIBELLES, SURFACES_PAR_PIECE } from "./libelles";
 import type { Piece, Point, SurfaceType, Zone } from "./types";
@@ -15,7 +16,17 @@ export function versJpeg(img: ImageRGBA, qualite = 0.88): Promise<Blob> {
   c.width = img.width;
   c.height = img.height;
   c.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(img.data), img.width, img.height), 0, 0);
-  return new Promise((ok, ko) => c.toBlob((b) => (b ? ok(b) : ko(new Error("Image illisible"))), "image/jpeg", qualite));
+  return new Promise((ok, ko) =>
+    c.toBlob(
+      (b) => {
+        libererCanevas(c);
+        if (b) ok(b);
+        else ko(new Error("Image illisible"));
+      },
+      "image/jpeg",
+      qualite,
+    ),
+  );
 }
 
 type ZoneServeur = { type: SurfaceType; polygones: Point[][]; aire: number; confiance: number; couleur?: string };
@@ -45,12 +56,15 @@ function lire(brut: unknown): ZoneServeur[] {
 
 /** Contours des surfaces tracés par le serveur, ou null (le simulateur garde son propre résultat). */
 export async function detourerSurServeur(jpeg: Blob, piece: Piece): Promise<Zone[] | null> {
+  // AbortController + minuteur plutôt qu'AbortSignal.timeout, absent de Safari avant iOS 16
+  const arret = new AbortController();
+  const minuteur = setTimeout(() => arret.abort(), ATTENTE_MAX_SERVEUR_MS);
   try {
     const r = await fetch(`/api/simulateur/detourage?piece=${encodeURIComponent(piece)}`, {
       method: "POST",
       headers: { "Content-Type": "image/jpeg" },
       body: jpeg,
-      signal: AbortSignal.timeout(ATTENTE_MAX_SERVEUR_MS),
+      signal: arret.signal,
     });
     if (!r.ok) return null;
     const zones = lire(await r.json());
@@ -67,6 +81,8 @@ export async function detourerSurServeur(jpeg: Blob, piece: Piece): Promise<Zone
     }));
   } catch {
     return null;
+  } finally {
+    clearTimeout(minuteur);
   }
 }
 

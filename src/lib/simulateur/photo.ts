@@ -11,6 +11,15 @@ export const TAILLE_RENDU = 1400;
 /** Taille de travail du détourage précis (le modèle lit un carré de 1024) */
 export const TAILLE_DETOURAGE = 1024;
 
+/**
+ * Rend tout de suite la mémoire d'un canevas devenu inutile. Safari sur iPhone plafonne la mémoire de l'ensemble des
+ * canevas d'une page et ne la libère qu'au passage du ramasse-miettes : sans cela, quelques photos suffisent à le saturer.
+ */
+export function libererCanevas(c: HTMLCanvasElement) {
+  c.width = 0;
+  c.height = 0;
+}
+
 export class ErreurPhoto extends Error {
   /** Cause technique (journal des incidents), jamais montrée au visiteur */
   detail?: string;
@@ -69,6 +78,7 @@ function pixels(photo: Decodee, cote: number): ImageRGBA {
   c.imageSmoothingQuality = "high";
   c.drawImage(photo.image, 0, 0, w, h);
   const d = c.getImageData(0, 0, w, h);
+  libererCanevas(canvas);
   return { width: w, height: h, data: d.data };
 }
 
@@ -99,12 +109,19 @@ export function versJpeg(img: ImageRGBA, cote = 1400, qualite = 0.84): string {
   src.height = img.height;
   src.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(img.data), img.width, img.height), 0, 0);
   const echelle = Math.min(1, cote / Math.max(img.width, img.height));
-  if (echelle === 1) return src.toDataURL("image/jpeg", qualite);
+  if (echelle === 1) {
+    const url = src.toDataURL("image/jpeg", qualite);
+    libererCanevas(src);
+    return url;
+  }
   const dst = document.createElement("canvas");
   dst.width = Math.round(img.width * echelle);
   dst.height = Math.round(img.height * echelle);
   const c = dst.getContext("2d")!;
   c.imageSmoothingQuality = "high";
   c.drawImage(src, 0, 0, dst.width, dst.height);
-  return dst.toDataURL("image/jpeg", qualite);
+  libererCanevas(src);
+  const url = dst.toDataURL("image/jpeg", qualite);
+  libererCanevas(dst);
+  return url;
 }

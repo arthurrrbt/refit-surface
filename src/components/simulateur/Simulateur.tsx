@@ -28,7 +28,7 @@ import { LIBELLES, PIECES, SURFACES_PAR_PIECE, quadZone } from "@/lib/simulateur
 import { detourageEnvisageable, detoureur, type EtatDetourage } from "@/lib/simulateur/detoureur";
 import { exemples, type ExempleSimulateur } from "@/lib/simulateur/exemples";
 import { moteur, NOM_MOTEUR } from "@/lib/simulateur/moteur";
-import { chargerPhoto, ErreurPhoto } from "@/lib/simulateur/photo";
+import { chargerPhoto, ErreurPhoto, libererCanevas } from "@/lib/simulateur/photo";
 import { enregistrerProjet } from "@/lib/simulateur/projet";
 import type { CoucheDemande, ImageRGBA, ResultatAnalyse, ResultatRendu } from "@/lib/simulateur/protocole";
 import type { Controle } from "@/lib/simulateur/controle";
@@ -81,6 +81,7 @@ function versUrl(img: ImageRGBA): Promise<string> {
   c.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(img.data), img.width, img.height), 0, 0);
   return new Promise((ok, ko) =>
     c.toBlob((b) => {
+      libererCanevas(c);
       if (!b) return ko(new Error("Image illisible"));
       const url = URL.createObjectURL(b);
       images.set(url, b);

@@ -48,11 +48,21 @@ function appeler<T>(demande: SansId<DemandeDetourage>, transfert: Transferable[]
   });
 }
 
-/** L'appareil peut-il faire tourner le modèle ? (WebAssembly, et assez de mémoire annoncée) */
+/**
+ * L'appareil peut-il faire tourner le modèle ? Ordinateurs seulement : son encodeur demande plusieurs centaines de Mo
+ * (attention sur 4 096 zones de l'image), ce qui fait planter l'onglet d'un téléphone ou d'une tablette (Safari :
+ * « Un problème est survenu »). Sur téléphone, les contours viennent du serveur REFIT, ou de l'analyse du navigateur.
+ */
 export function detourageEnvisageable(): boolean {
   if (typeof WebAssembly !== "object" || typeof Worker === "undefined") return false;
-  const memoire = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
-  return memoire === undefined || memoire >= 2;
+  const n = navigator as Navigator & { deviceMemory?: number };
+  const mobile =
+    /iPhone|iPad|iPod|Android|Mobile|Silk|Kindle/i.test(n.userAgent) ||
+    (/Macintosh/.test(n.userAgent) && n.maxTouchPoints > 1) || // iPad qui se présente comme un Mac
+    matchMedia("(pointer: coarse)").matches; // écran tactile comme pointeur principal
+  if (mobile) return false;
+  // Mémoire annoncée (Chrome, Edge) : 4 Go au moins ; non annoncée (Safari, Firefox sur ordinateur) : on essaie
+  return n.deviceMemory === undefined || n.deviceMemory >= 4;
 }
 
 export const detoureur = {
