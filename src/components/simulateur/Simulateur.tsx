@@ -402,6 +402,7 @@ export function Simulateur() {
       if (idPhoto) {
         const r = await reprendrePhoto(idPhoto, interrompu !== null);
         if (r.etat === "deja") return;
+        if (r.etat === "finie") return remplacerAdresse("/simulateur");
         if (r.etat === "ok") {
           if (r.apresRechargement && interrompu) signalerIncident("plantage", `page rechargée pendant ${interrompu === "rendu" ? "le rendu" : "l'analyse"} : analyse reprise automatiquement`);
           // Photo reçue : analysée même si la page vient d'être quittée (elle n'est rendue qu'une fois)

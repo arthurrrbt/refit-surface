@@ -150,5 +150,7 @@ chaque erreur corrigée** (date + règle courte). En fin de série de travaux, l
 - 2026-12 · Un téléphone à court de mémoire ne lève pas d'erreur : la page est rechargée. Simulateur : photo gardée
   (IndexedDB + `?photo=`) jusqu'à la FIN de l'analyse, reprise une fois après rechargement ; repères sessionStorage
   autour des calculs lourds et du choix de photo (incident.ts) pour l'expliquer au visiteur et le journaliser.
-- 2026-12 · Détourage serveur occupé (une photo à la fois) : la route répond 409, le simulateur réessaie toutes les
-  3 s pendant 55 s au plus, et annule sa demande quand le visiteur change de photo ou recommence.
+- 2026-12 · Détourage serveur : une photo à la fois, gardée par la route elle-même (drapeau en mémoire, un seul
+  processus Node) ; les autres reçoivent 409 sans être relayées ni comptées, le simulateur réessaie toutes les 3 s.
+  Le calcul est réservé AVANT d'être lancé (isRateLimited atomique) : un contrôle en lecture puis un comptage après
+  coup se contournent avec des envois lents ou simultanés.

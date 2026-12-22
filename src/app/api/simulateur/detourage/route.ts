@@ -33,6 +33,13 @@ const reponse = z.object({
 // Le simulateur traite tout échec de la même façon : il garde son propre résultat.
 const indisponible = (status = 500) => NextResponse.json({ zones: [] }, { status, headers: { "Cache-Control": "no-store" } });
 
+// Une photo à la fois, comme le service (un seul processus Node sur le VPS) : les autres reçoivent 409 tout de suite,
+// sans être relayées ni comptées, et le simulateur réessaie. Après un refus « occupé » du service lui-même (démarrage,
+// calcul expiré encore en cours), courte pause sans relais.
+let enCours = false;
+let pauseJusqua = 0;
+const PAUSE_MS = 5_000;
+
 export async function POST(request: NextRequest) {
   if (!site.simulateur) return NextResponse.json({ zones: [] }, { status: 404, headers: { "Cache-Control": "no-store" } });
   const service = env("DETOURAGE_URL");
@@ -46,27 +53,34 @@ export async function POST(request: NextRequest) {
   // Deux limites : les appels (réessais compris) et les calculs réellement lancés, seuls coûteux
   const ip = await clientIp();
   if (await isRateLimited("simulateurServeur", ip)) return indisponible(429);
-  if (await isLimitReached("simulateurCalcul", ip)) return indisponible(429);
+  if (await isLimitReached("simulateurCalcul", ip)) return indisponible(429); // tri rapide, avant la lecture de la photo
 
   const photo = await lireBorne(request, TAILLE_MAX);
   if (!photo) return indisponible(413);
   // JPEG véritable (signature FF D8 FF) et de taille raisonnable, quoi qu'annonce l'en-tête
   if (photo.length < 1000 || photo.length > TAILLE_MAX || photo[0] !== 0xff || photo[1] !== 0xd8 || photo[2] !== 0xff) return indisponible(400);
 
-  // Tout passage au service compte comme un calcul (abandon et expiration compris), sauf son refus immédiat « occupé »
-  let calculLance = true;
+  // Contrôle et prise de la place sans attente entre les deux : deux requêtes ne peuvent pas la prendre ensemble
+  if (enCours || Date.now() < pauseJusqua) return indisponible(409);
+  enCours = true;
   try {
+    // Calcul réservé AVANT d'être lancé, de façon atomique (compteur en base) : jamais plus de 15 par heure et par
+    // connexion, même avec des envois lents ou simultanés
+    if (await isRateLimited("simulateurCalcul", ip)) return indisponible(429);
     const r = await fetch(`${service}/detourer?piece=${piece}`, {
       method: "POST",
       headers: { "Content-Type": "image/jpeg" },
       body: photo,
-      // Visiteur parti (autre photo, page fermée) : on cesse d'attendre le service
-      signal: AbortSignal.any([request.signal, AbortSignal.timeout(ATTENTE_MS)]),
+      // Pas d'arrêt quand le visiteur part : le service finirait son calcul quand même ; la place reste prise jusque-là
+      signal: AbortSignal.timeout(ATTENTE_MS),
       cache: "no-store",
     });
-    // 503 du service = la photo d'un autre visiteur est en cours : 409, que le simulateur réessaie quelques secondes après
-    if (r.status === 503) calculLance = false;
-    if (!r.ok) return indisponible(r.status === 503 ? 409 : 500);
+    if (r.status === 503) {
+      // Service occupé malgré tout (démarrage, calcul expiré) : le simulateur réessaiera après la pause
+      pauseJusqua = Date.now() + PAUSE_MS;
+      return indisponible(409);
+    }
+    if (!r.ok) return indisponible(500);
     const lu = reponse.safeParse(await r.json());
     if (!lu.success) {
       console.warn("Détourage serveur : réponse inattendue", lu.error.issues[0]?.message);
@@ -77,6 +91,6 @@ export async function POST(request: NextRequest) {
     console.warn("Détourage serveur indisponible :", e instanceof Error ? e.message : e);
     return indisponible(500);
   } finally {
-    if (calculLance) await isRateLimited("simulateurCalcul", ip);
+    enCours = false;
   }
 }

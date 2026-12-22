@@ -21,6 +21,7 @@ type Copie = { id: string; donnees: ArrayBuffer; nom: string; type: string; quan
 export type Reprise =
   | { etat: "ok"; fichier: File; apresRechargement: boolean }
   | { etat: "deja" } // déjà reprise sur cette page : rien à faire
+  | { etat: "finie" } // analyse terminée, copie effacée : vieille adresse (retour arrière), rien à signaler
   | { etat: "perdue" }
   | { etat: "rechargements" }; // la page s'est rechargée plusieurs fois pendant l'analyse de cette photo
 
@@ -31,6 +32,24 @@ const repris = new Set<string>();
 const oublies = new Set<string>();
 /** Reprises faites l'une après l'autre : deux appels simultanés ne peuvent pas rendre la même photo. */
 let file: Promise<unknown> = Promise.resolve();
+
+/** Photos dont l'analyse est finie, gardées pour l'onglet (sessionStorage) : une vieille adresse n'est pas une perte. */
+const CLE_FINIES = "refit-simulateur-finies";
+function noterFinie(id: string) {
+  try {
+    const l = JSON.parse(sessionStorage.getItem(CLE_FINIES) ?? "[]") as string[];
+    sessionStorage.setItem(CLE_FINIES, JSON.stringify([id, ...l.filter((x) => x !== id)].slice(0, 5)));
+  } catch {
+    // stockage indisponible : un retour arrière tardif affichera seulement le message de photo perdue
+  }
+}
+function estFinie(id: string) {
+  try {
+    return (JSON.parse(sessionStorage.getItem(CLE_FINIES) ?? "[]") as string[]).includes(id);
+  } catch {
+    return false;
+  }
+}
 
 const delai = <T>(promesse: Promise<T>, secours: T): Promise<T> =>
   Promise.race([promesse, new Promise<T>((ok) => setTimeout(() => ok(secours), ATTENTE_MAX))]).catch(() => secours);
@@ -92,7 +111,7 @@ async function reprendre(id: string, apresPlantage: boolean): Promise<Reprise> {
     await effacerCopie(); // copie périmée : jamais gardée plus longtemps
     return { etat: "perdue" };
   }
-  if (!copie || copie.id !== id) return { etat: "perdue" };
+  if (!copie || copie.id !== id) return estFinie(id) ? { etat: "finie" } : { etat: "perdue" };
   // Seuls les rechargements en plein calcul (plantage probable) comptent ; un rechargement voulu par le visiteur, non
   if (apresPlantage) {
     const reprises = (copie.reprises ?? 0) + 1;
@@ -115,6 +134,7 @@ export function reprendrePhoto(id: string, apresPlantage = false): Promise<Repri
 /** Analyse finie (réussie ou non) : la copie locale de cette photo est effacée. */
 export function oublierPhoto(id: string) {
   oublies.add(id);
+  noterFinie(id);
   if (enAttente?.id === id) enAttente = null;
   void lireCopie().then((copie) => (copie?.id === id ? effacerCopie() : undefined));
 }
