@@ -13,7 +13,7 @@ export const LIMITS = {
   rdvPhotos: { max: 4, windowSeconds: 60 * 60 }, // lots de photos (8 au plus) jointes à une demande de rendez-vous
   signature: { max: 10, windowSeconds: 60 * 60 },
   adresses: { max: 120, windowSeconds: 60 },
-  simulateurServeur: { max: 15, windowSeconds: 60 * 60 }, // photos détourées sur le serveur (≈ 20 s de calcul chacune)
+  simulateurServeur: { max: 60, windowSeconds: 60 * 60 }, // appels au détourage serveur : ≈ 20 s de calcul par photo, un serveur occupé (réponse immédiate) est réessayé toutes les 3 s
   simulateurIncident: { max: 20, windowSeconds: 60 * 60 }, // échecs du simulateur signalés par le navigateur (journal du serveur)
   jeton: { max: 60, windowSeconds: 60 * 60 }, // renouvellement des jetons de l'application mobile
   connexionCompte: { max: 20, windowSeconds: 60 * 60 }, // échecs de connexion de l'application, par compte (toutes IP confondues)

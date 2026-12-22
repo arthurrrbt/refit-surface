@@ -2,6 +2,7 @@
 
 import { Camera, ImageUp, Lightbulb } from "lucide-react";
 import { useRef, useState } from "react";
+import { finChoixPhoto, noterChoixPhoto } from "@/lib/simulateur/incident";
 
 /** Étape 1 : déposer une photo ou la prendre avec le téléphone. */
 export function EtapePhoto({
@@ -16,6 +17,7 @@ export function EtapePhoto({
   const camera = useRef<HTMLInputElement>(null);
 
   const choisir = (champ: HTMLInputElement) => {
+    finChoixPhoto();
     const f = champ.files?.[0];
     // Champ vidé : reprendre la même photo après une erreur déclenchera bien un nouvel essai
     champ.value = "";
@@ -51,7 +53,10 @@ export function EtapePhoto({
           <div className="flex flex-wrap justify-center gap-3">
             <button
               type="button"
-              onClick={() => fichier.current?.click()}
+              onClick={() => {
+                noterChoixPhoto(fichier.current);
+                fichier.current?.click();
+              }}
               className="inline-flex min-h-11 items-center gap-2 rounded-md bg-accent px-5 py-3 font-display text-xs font-semibold uppercase tracking-[0.16em] text-ink transition-colors duration-150 hover:bg-paper active:scale-[0.98]"
             >
               <ImageUp className="h-4 w-4" aria-hidden />
@@ -59,7 +64,10 @@ export function EtapePhoto({
             </button>
             <button
               type="button"
-              onClick={() => camera.current?.click()}
+              onClick={() => {
+                noterChoixPhoto(camera.current);
+                camera.current?.click();
+              }}
               className="inline-flex min-h-11 items-center gap-2 rounded-md border border-paper/25 px-5 py-3 font-display text-xs font-semibold uppercase tracking-[0.16em] text-paper transition-colors duration-150 hover:border-paper/60 hover:bg-paper/5 active:scale-[0.98] lg:hidden"
             >
               <Camera className="h-4 w-4" aria-hidden />

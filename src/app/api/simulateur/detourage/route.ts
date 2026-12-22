@@ -55,10 +55,12 @@ export async function POST(request: NextRequest) {
       method: "POST",
       headers: { "Content-Type": "image/jpeg" },
       body: photo,
-      signal: AbortSignal.timeout(ATTENTE_MS),
+      // Visiteur parti (autre photo, page fermée) : on cesse d'attendre le service
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(ATTENTE_MS)]),
       cache: "no-store",
     });
-    if (!r.ok) return indisponible(r.status === 503 ? 429 : 500); // 503 du service = une photo déjà en cours
+    // 503 du service = la photo d'un autre visiteur est en cours : 409, que le simulateur réessaie quelques secondes après
+    if (!r.ok) return indisponible(r.status === 503 ? 409 : 500);
     const lu = reponse.safeParse(await r.json());
     if (!lu.success) {
       console.warn("Détourage serveur : réponse inattendue", lu.error.issues[0]?.message);

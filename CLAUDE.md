@@ -70,7 +70,7 @@ Publication type : `refit-tests` + `refit-securite` (si espace gérant / base) �
 `refit-verif-en-ligne` (avec les textes attendus).
 
 **Version avec / sans simulateur** (demande du gérant, 22/12/2026). Un seul code, un interrupteur `site.simulateur`
-(`src/content/site.ts`), figé à la construction. Versions nommées (même code) : `V23-avec-simulateur` et `V23-sans-simulateur`.
+(`src/content/site.ts`), figé à la construction. Versions nommées (même code) : `V25-avec-simulateur` et `V25-sans-simulateur`.
 - Message « SANS SIMULATEUR » : `ssh refit@159.173.145.17 'cd ~/app && sed -i "/^NEXT_PUBLIC_SIMULATEUR=/d" .env.production && echo NEXT_PUBLIC_SIMULATEUR=off >> .env.production && ./deploy/deploy.sh'`,
   puis `refit-verif-en-ligne` : /simulateur en 404, « Exemple de pose » sur l'accueil, « Réalisations » dans le menu.
   Le service `refit-detourage` peut rester actif (l'API répond 404) ; le gérant peut l'arrêter s'il veut libérer la mémoire.
@@ -144,3 +144,11 @@ chaque erreur corrigée** (date + règle courte). En fin de série de travaux, l
 - 2026-12 · SlimSAM (onnxruntime-web) dans le navigateur fait planter Safari iPhone (« Un problème est survenu ») :
   plusieurs centaines de Mo pour l'encodeur. Ordinateurs seulement (detourageEnvisageable) ; Safari n'annonce jamais
   deviceMemory, ne jamais s'y fier seul. Canevas libérés aussitôt (libererCanevas) : iOS plafonne leur mémoire totale.
+- 2026-12 · Navigateurs visés : `browserslist` de package.json (Safari / iOS 15.4 et plus). Sans lui, Next vise
+  Safari 16.4 et livre des blocs `static{}` de classe : erreur de syntaxe sur iPhone iOS 15 à 16.3, plus aucun bouton
+  ne marche. Après un changement de dépendances : `grep -l "static{" .next/static/chunks/*.js` doit rester vide.
+- 2026-12 · Un téléphone à court de mémoire ne lève pas d'erreur : la page est rechargée. Simulateur : photo gardée
+  (IndexedDB + `?photo=`) jusqu'à la FIN de l'analyse, reprise une fois après rechargement ; repères sessionStorage
+  autour des calculs lourds et du choix de photo (incident.ts) pour l'expliquer au visiteur et le journaliser.
+- 2026-12 · Détourage serveur occupé (une photo à la fois) : la route répond 409, le simulateur réessaie toutes les
+  3 s pendant 55 s au plus, et annule sa demande quand le visiteur change de photo ou recommence.

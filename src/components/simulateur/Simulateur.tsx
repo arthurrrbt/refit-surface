@@ -34,8 +34,8 @@ import type { CoucheDemande, ImageRGBA, ResultatAnalyse, ResultatRendu } from "@
 import type { Controle } from "@/lib/simulateur/controle";
 import { finitionsPour, suggerer } from "@/lib/simulateur/suggestions";
 import { ATTENTE_MAX_SERVEUR_MS, detourerSurServeur, versJpeg, zonePrincipale } from "@/lib/simulateur/serveur";
-import { signalerIncident } from "@/lib/simulateur/incident";
-import { purgerPhotoPerimee, reprendrePhoto } from "@/lib/simulateur/transfert";
+import { calculInterrompu, choixPhotoInterrompu, noterCalcul, pageQuittee, signalerIncident } from "@/lib/simulateur/incident";
+import { deposerPhoto, oublierPhoto, purgerPhotoPerimee, reprendrePhoto } from "@/lib/simulateur/transfert";
 import type { CarteParcelles, Piece, PieceDetouree, Point, SurfaceType, Zone } from "@/lib/simulateur/types";
 import { formeGrille, grilleZone, niveauParDefaut, repartir } from "@/lib/simulateur/zones";
 import { AvantApres } from "./AvantApres";
@@ -56,6 +56,10 @@ const ETAPES: { id: Etape; nom: string }[] = [
 ];
 
 const DUREE_MIN_ANALYSE = 900;
+const MESSAGE_MEMOIRE =
+  "Votre appareil a manqué de mémoire pendant l'analyse et a rechargé la page. Fermez quelques onglets ou applications, puis réessayez, ou choisissez une photo plus légère (une capture d'écran de la photo convient).";
+const MESSAGE_PRISE_DE_VUE =
+  "Votre téléphone a rechargé la page pendant la prise de vue. Prenez la photo avec l'appareil photo du téléphone, puis choisissez-la ici dans vos photos.";
 /** Étapes affichées pendant le détourage sur le serveur (quelques secondes chacune) */
 const ETAPES_SERVEUR = [
   "Repérage des placards, des murs et des plans de travail",
@@ -155,6 +159,8 @@ export function Simulateur() {
   // Détourage précis : photo en cours (les réponses d'une photo précédente sont ignorées) et état de préparation
   const photoId = useRef(0);
   const precisPret = useRef(0);
+  /** Envoi au serveur en cours (une photo) : annulé quand une autre photo démarre ou qu'on recommence. */
+  const serveurArret = useRef<AbortController | null>(null);
   const derniereAnalyse = useRef<{ id: number; carte: CarteParcelles; zones: Zone[]; principale?: string } | null>(null);
   // Le visiteur a-t-il déjà choisi ou retouché une surface ? (sinon l'affinage peut encore changer la surface proposée)
   const aChoisi = useRef(false);
@@ -243,16 +249,37 @@ export function Simulateur() {
 
   // ─── Analyse d'une photo (fichier du visiteur ou exemple) ───
   const demarrer = useCallback(
-    async (entree: File | ExempleSimulateur) => {
+    async (entree: File | ExempleSimulateur, depot?: string) => {
       const exemple = entree instanceof File ? null : entree;
       const id = ++photoId.current;
+      // Envoi au serveur de la photo précédente : on cesse de l'attendre
+      serveurArret.current?.abort();
+      const arret = new AbortController();
+      serveurArret.current = arret;
       derniereAnalyse.current = null;
       aChoisi.current = false;
       setErreur(null);
+      setEnvoi(false);
+      setDecoupage(null);
+      setPhoto((ancienne) => {
+        if (ancienne) liberer(ancienne.url);
+        return null;
+      });
       setEtape("analyse");
       setProgres({ texte: "Lecture de la photo", part: 0.04 });
       setNbDetourages(0);
       const debut = performance.now();
+      // Photo du visiteur gardée en lieu sûr pendant l'analyse, et son identifiant dans l'adresse : si le téléphone
+      // recharge la page (mémoire), l'analyse reprend toute seule. Effacée à la fin de l'analyse, réussie ou non.
+      const idPhoto = exemple ? null : (depot ?? (await deposerPhoto(entree as File, true)));
+      if (photoId.current === id) history.replaceState(null, "", idPhoto ? `/simulateur?photo=${idPhoto}` : "/simulateur");
+      noterCalcul("analyse");
+      const finir = () => {
+        if (idPhoto) oublierPhoto(idPhoto);
+        if (photoId.current !== id) return;
+        noterCalcul(null);
+        if (idPhoto) history.replaceState(null, "", "/simulateur");
+      };
       try {
         const p = await chargerPhoto(exemple ? exemple.photo.src : (entree as File));
         const url = await versUrl(p.grande); // avant le transfert des pixels au calcul en arrière-plan
@@ -267,7 +294,7 @@ export function Simulateur() {
         // le visiteur n'attend que le plus long des deux, pas leur somme. Pièce envoyée : la cuisine, celle que
         // l'analyse retient par défaut pour une photo de visiteur (voir etiqueter dans analyse.ts).
         const debutServeur = performance.now();
-        const surServeur = jpeg ? detourerSurServeur(jpeg, "cuisine") : null;
+        const surServeur = jpeg ? detourerSurServeur(jpeg, "cuisine", arret.signal) : null;
 
         const r = await moteur.analyser(p.petite, p.grande, {
           piece: exemple?.piece,
@@ -335,12 +362,16 @@ export function Simulateur() {
         });
         setZoneActive(a.zonePrincipale ?? a.zones[0]?.id ?? null);
         aller("surfaces");
+        finir();
         // Affinage par le découpage du navigateur : inutile quand les contours viennent déjà du serveur
         if (a.carte && !exemple && !viaServeur) {
           derniereAnalyse.current = { id, carte: a.carte, zones: a.zones, principale: a.zonePrincipale ?? a.zones[0]?.id };
           tenterAffinage(id);
         }
       } catch (e) {
+        if (pageQuittee()) return; // rechargement en cours : la page suivante reprend l'analyse
+        arret.abort();
+        finir();
         if (!exemple) signalerIncident(e instanceof ErreurPhoto ? "lecture" : "analyse", e instanceof ErreurPhoto ? `${e.message} (${e.detail ?? "sans détail"})` : e instanceof Error ? `${e.name}: ${e.message}` : String(e));
         if (photoId.current !== id) return;
         setErreur(e instanceof ErreurPhoto ? e.message : "L'analyse n'a pas abouti. Essayez avec une autre photo, ou avec l'un des exemples.");
@@ -350,31 +381,51 @@ export function Simulateur() {
     [aller, tenterAffinage],
   );
 
-  // Photo déposée depuis l'accueil (?photo=identifiant), ou exemple demandé dans l'adresse (?exemple=cuisine-creme).
-  // L'effet peut tourner plusieurs fois pour la même adresse (mode strict de React, page gardée en mémoire par Next et
-  // réaffichée) : reprendrePhoto ne rend la photo qu'une fois (« deja » ensuite), elle n'est donc jamais analysée deux
-  // fois ni déclarée perdue à tort.
+  // Arrivée sur la page : photo déposée (?photo=identifiant, depuis l'accueil ou avant un rechargement), exemple demandé
+  // (?exemple=cuisine-creme), ou page rechargée par le téléphone en plein calcul (repères de incident.ts).
+  // L'effet tourne aussi quand la page, gardée en mémoire par Next, est réaffichée telle quelle : une adresse déjà
+  // traitée est ignorée, et reprendrePhoto ne rend une photo qu'une fois (« deja »).
+  const adresseTraitee = useRef<string | null>(null);
   useEffect(() => {
     let actif = true;
     const t = setTimeout(async () => {
+      if (adresseTraitee.current === location.search) return;
+      adresseTraitee.current = location.search;
       const params = new URLSearchParams(location.search);
+      const interrompu = calculInterrompu();
       const idPhoto = params.get("photo");
       if (idPhoto) {
-        const f = await reprendrePhoto(idPhoto);
-        if (f === "deja") return;
-        // Photo reçue : analysée même si la page vient d'être quittée (elle n'est rendue qu'une fois)
-        if (f) void demarrer(f);
-        else if (actif) {
-          setErreur("La photo n'a pas pu être transmise depuis l'accueil. Choisissez-la de nouveau ci-dessous.");
-          signalerIncident("photo-perdue", "aucune photo reprise après l'envoi depuis l'accueil");
+        const r = await reprendrePhoto(idPhoto, interrompu !== null);
+        if (r.etat === "deja") return;
+        if (r.etat === "ok") {
+          if (r.apresRechargement && interrompu) signalerIncident("plantage", `page rechargée pendant ${interrompu === "rendu" ? "le rendu" : "l'analyse"} : analyse reprise automatiquement`);
+          // Photo reçue : analysée même si la page vient d'être quittée (elle n'est rendue qu'une fois)
+          void demarrer(r.fichier, idPhoto);
+          return;
+        }
+        if (!actif) return;
+        if (r.etat === "rechargements") {
+          setErreur(MESSAGE_MEMOIRE);
+          signalerIncident("plantage", "page rechargée deux fois pendant l'analyse de la même photo : abandon");
+        } else {
+          setErreur("La photo n'a pas pu être transmise. Choisissez-la de nouveau ci-dessous.");
+          signalerIncident("photo-perdue", `aucune photo reprise (${interrompu ? `page rechargée pendant ${interrompu}` : "envoi depuis l'accueil"})`);
         }
         // Adresse nettoyée : un rechargement plus tard ne redemande pas la photo
-        if (actif) history.replaceState(history.state, "", "/simulateur");
+        history.replaceState(null, "", "/simulateur");
         return;
       }
       purgerPhotoPerimee();
+      if (!actif) return;
+      if (interrompu) {
+        setErreur(interrompu === "rendu" ? "Votre appareil a manqué de mémoire pendant le calcul du résultat et a rechargé la page. Fermez quelques onglets ou applications, puis réessayez." : MESSAGE_MEMOIRE);
+        signalerIncident("plantage", `page rechargée pendant ${interrompu === "rendu" ? "le rendu" : "l'analyse"}`);
+      } else if (choixPhotoInterrompu()) {
+        setErreur(MESSAGE_PRISE_DE_VUE);
+        signalerIncident("photo-perdue", "page rechargée pendant le choix de la photo (appareil photo)");
+      }
       const ex = exemples.find((e) => e.id === params.get("exemple"));
-      if (ex && actif) void demarrer(ex);
+      if (ex) void demarrer(ex); // l'adresse est nettoyée au démarrage (demarrer)
     }, 0);
     return () => {
       actif = false;
@@ -424,22 +475,29 @@ export function Simulateur() {
     if (!c.length) return;
     if (renduAJour) return aller("resultat");
     const cle = cleActuelle;
+    const id = photoId.current;
     setErreur(null);
     aller("rendu");
     const debut = performance.now();
+    noterCalcul("rendu");
     try {
       const image: ResultatRendu = await moteur.rendre(c);
       const url = await versUrl(image);
       const reste = DUREE_MIN_RENDU - (performance.now() - debut);
       if (reste > 0) await new Promise((ok) => setTimeout(ok, reste));
+      // Autre photo choisie pendant le calcul : ce rendu ne sert plus
+      if (photoId.current !== id) return liberer(url);
       setRendu((ancien) => {
         if (ancien) liberer(ancien.url);
         return { url, cle, controles: image.controles };
       });
       aller("resultat");
     } catch (e) {
+      if (photoId.current !== id) return;
       setErreur(e instanceof Error ? e.message : "Le rendu n'a pas abouti. Réessayez.");
       aller("finitions");
+    } finally {
+      if (!pageQuittee()) noterCalcul(null);
     }
   };
 
@@ -623,6 +681,8 @@ export function Simulateur() {
         photoSimulee,
       });
       router.push("/rendez-vous?projet=simulateur");
+      // Le simulateur reste en mémoire (Next) : au retour, le bouton doit être de nouveau utilisable
+      setTimeout(() => setEnvoi(false), 1500);
     } catch {
       setErreur("Impossible de préparer le projet. Réessayez.");
       setEnvoi(false);
@@ -631,7 +691,14 @@ export function Simulateur() {
 
   const recommencer = () => {
     photoId.current++;
+    serveurArret.current?.abort();
     derniereAnalyse.current = null;
+    setEnvoi(false);
+    setDecoupage(null);
+    setPhoto((ancienne) => {
+      if (ancienne) liberer(ancienne.url);
+      return null;
+    });
     setPrecis({ etat: "inactif" });
     setNbDetourages(0);
     setAnalyse(null);
@@ -1155,10 +1222,19 @@ function Resultat({
   const [compare, setCompare] = useState(false);
   // Images de comparaison à libérer en quittant l'écran (sauf celle gardée, qui devient le rendu principal)
   const aLiberer = useRef(new Set<string>());
+  // Écran affiché : une comparaison en cours s'arrête dès qu'on le quitte
+  const visible = useRef(false);
 
   useEffect(() => {
     const s = aLiberer.current;
-    return () => s.forEach(liberer);
+    visible.current = true;
+    return () => {
+      visible.current = false;
+      s.forEach(liberer);
+      s.clear();
+      // Écran caché puis réaffiché (page gardée en mémoire par Next) : ne plus montrer d'images libérées
+      setVariantes([]);
+    };
   }, []);
 
   // Propositions de comparaison : la finition choisie + les suggestions pour la même surface
@@ -1175,14 +1251,20 @@ function Resultat({
     });
     const resultats: { id: string; url: string }[] = [];
     setVariantes([]);
+    noterCalcul("rendu");
     try {
       for (const id of aComparer) {
         const url = await versUrl(await moteur.rendre(couches({ ...choix, [principale.id]: id })));
+        if (!visible.current) {
+          liberer(url);
+          break;
+        }
         aLiberer.current.add(url);
         resultats.push({ id, url });
         setVariantes([...resultats]);
       }
     } finally {
+      if (!pageQuittee()) noterCalcul(null);
       setCompare(false);
     }
   };

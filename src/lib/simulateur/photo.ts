@@ -61,7 +61,7 @@ async function decoder(source: Blob): Promise<Decodee> {
   const heic = /heic|heif/i.test(source.type) || (source instanceof File && /\.(heic|heif)$/i.test(source.name));
   const erreur = new ErreurPhoto(
     heic
-      ? "Votre navigateur ne sait pas lire le format HEIC. Sur iPhone, utilisez Safari, ou envoyez la photo en JPG (Réglages › Appareil photo › Formats › « Le plus compatible »)."
+      ? "Votre navigateur ne sait pas lire cette photo au format HEIC. Envoyez-la en JPG, ou faites une capture d'écran de la photo et choisissez la capture. Sur iPhone, pour les prochaines photos : Réglages › Appareil photo › Formats › « Le plus compatible »."
       : "Impossible de lire cette photo. Essayez avec une autre photo, au format JPG ou PNG.",
   );
   erreur.detail = `${source.type || "type inconnu"}, ${Math.round(source.size / 1024)} Ko : ${causes.join(" | ")}`;

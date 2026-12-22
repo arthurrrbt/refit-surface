@@ -10,7 +10,7 @@ import { isRateLimited } from "@/lib/security/rate-limit";
 // ni l'identifiant complet du navigateur : rien qui permette de reconnaître un visiteur.
 
 const schema = z.object({
-  etape: z.enum(["photo-perdue", "lecture", "analyse"]),
+  etape: z.enum(["photo-perdue", "lecture", "analyse", "plantage"]),
   message: z.string().max(300),
 });
 

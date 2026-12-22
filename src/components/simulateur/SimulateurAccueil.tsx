@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { ImageUp, LoaderCircle } from "lucide-react";
 import avant from "@/assets/simulateur/exemple-cuisine-blanche.jpg";
 import apres from "@/assets/simulateur/exemple-cuisine-blanche-vert-foret.jpg";
+import { choixPhotoInterrompu, finChoixPhoto, noterChoixPhoto, signalerIncident } from "@/lib/simulateur/incident";
 import { deposerPhoto, purgerPhotoPerimee } from "@/lib/simulateur/transfert";
 import { AvantApres } from "./AvantApres";
 
@@ -18,18 +19,29 @@ export function SimulateurAccueil({ priorite = false }: { priorite?: boolean }) 
   const entree = useRef<HTMLInputElement>(null);
   const [survol, setSurvol] = useState(false);
   const [ouverture, setOuverture] = useState(false);
+  const [alerte, setAlerte] = useState<string | null>(null);
 
   // Page du simulateur chargée d'avance : l'ouverture est immédiate une fois la photo choisie (utile sur téléphone)
   useEffect(() => {
     router.prefetch("/simulateur");
     purgerPhotoPerimee();
+    // Page rechargée par le téléphone pendant la prise de vue (mémoire) : on l'explique, la photo n'a pas pu arriver
+    const t = setTimeout(() => {
+      if (!choixPhotoInterrompu()) return;
+      setAlerte("Votre téléphone a rechargé la page pendant la prise de vue. Prenez la photo avec l'appareil photo du téléphone, puis choisissez-la ici dans vos photos.");
+      signalerIncident("photo-perdue", "page d'accueil rechargée pendant le choix de la photo (appareil photo)");
+    }, 0);
     // Accueil quitté : Next le garde en mémoire et le réaffiche tel quel au retour. On remet le bouton en état
     // pour une deuxième photo (sinon il resterait bloqué sur « Ouverture du simulateur… »).
-    return () => setOuverture(false);
+    return () => {
+      clearTimeout(t);
+      setOuverture(false);
+    };
   }, [router]);
 
   const envoyer = async (f: File | undefined) => {
     if (!f || !(f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name))) return;
+    setAlerte(null);
     setOuverture(true);
     const id = await deposerPhoto(f);
     router.push(`/simulateur?photo=${id}`);
@@ -70,9 +82,17 @@ export function SimulateurAccueil({ priorite = false }: { priorite?: boolean }) 
         <p className="mt-2 text-xs text-stone">Simulation sur une photo d’illustration : façades en Vert forêt, poignées et électroménager inchangés.</p>
       </div>
       <div className="p-4 sm:p-5">
+        {alerte && (
+          <p role="alert" className="mb-3 rounded-md border border-accent/40 bg-accent/10 px-3 py-2 text-xs leading-relaxed text-paper">
+            {alerte}
+          </p>
+        )}
         <button
           type="button"
-          onClick={() => entree.current?.click()}
+          onClick={() => {
+            noterChoixPhoto(entree.current);
+            entree.current?.click();
+          }}
           disabled={ouverture}
           aria-busy={ouverture}
           className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-accent px-5 py-3 font-display text-xs font-semibold uppercase tracking-[0.16em] text-ink transition-colors duration-150 hover:bg-paper active:scale-[0.99]"
@@ -87,6 +107,7 @@ export function SimulateurAccueil({ priorite = false }: { priorite?: boolean }) 
           </Link>
         </p>
         <input ref={entree} type="file" accept="image/*,.heic,.heif" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => {
+            finChoixPhoto();
             const f = e.target.files?.[0];
             // Champ vidé : choisir de nouveau la même photo déclenchera bien un envoi
             e.target.value = "";

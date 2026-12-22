@@ -7,8 +7,11 @@ import type { ImageRGBA } from "./protocole";
 import { LIBELLES, SURFACES_PAR_PIECE } from "./libelles";
 import type { Piece, Point, SurfaceType, Zone } from "./types";
 
-/** Au-delà, le visiteur a assez attendu : on garde l'analyse du navigateur. */
-export const ATTENTE_MAX_SERVEUR_MS = 40_000;
+/** Au-delà, le visiteur a assez attendu : on garde l'analyse du navigateur. Laisse le temps d'attendre la photo
+ * d'un autre visiteur (≈ 20 s) puis de calculer la sienne (≈ 20 s). */
+export const ATTENTE_MAX_SERVEUR_MS = 55_000;
+/** Serveur occupé par la photo d'un autre visiteur (réponse 409) : nouvel essai après ce délai. */
+const REESSAI_MS = 3_000;
 
 /** Photo → JPEG, à faire AVANT de transférer ses pixels au calcul en arrière-plan (ils n'y sont plus lisibles ensuite). */
 export function versJpeg(img: ImageRGBA, qualite = 0.88): Promise<Blob> {
@@ -54,18 +57,33 @@ function lire(brut: unknown): ZoneServeur[] {
   });
 }
 
-/** Contours des surfaces tracés par le serveur, ou null (le simulateur garde son propre résultat). */
-export async function detourerSurServeur(jpeg: Blob, piece: Piece): Promise<Zone[] | null> {
-  // AbortController + minuteur plutôt qu'AbortSignal.timeout, absent de Safari avant iOS 16
+/**
+ * Contours des surfaces tracés par le serveur, ou null (le simulateur garde son propre résultat). `annulation` arrête
+ * l'attente (autre photo choisie, analyse abandonnée).
+ */
+export async function detourerSurServeur(jpeg: Blob, piece: Piece, annulation?: AbortSignal): Promise<Zone[] | null> {
+  // AbortController + minuteur plutôt qu'AbortSignal.timeout / AbortSignal.any, absents des anciens Safari
   const arret = new AbortController();
   const minuteur = setTimeout(() => arret.abort(), ATTENTE_MAX_SERVEUR_MS);
+  const annuler = () => arret.abort();
+  annulation?.addEventListener("abort", annuler, { once: true });
+  if (annulation?.aborted) arret.abort();
   try {
-    const r = await fetch(`/api/simulateur/detourage?piece=${encodeURIComponent(piece)}`, {
-      method: "POST",
-      headers: { "Content-Type": "image/jpeg" },
-      body: jpeg,
-      signal: arret.signal,
-    });
+    let r: Response;
+    for (;;) {
+      r = await fetch(`/api/simulateur/detourage?piece=${encodeURIComponent(piece)}`, {
+        method: "POST",
+        headers: { "Content-Type": "image/jpeg" },
+        body: jpeg,
+        signal: arret.signal,
+      });
+      if (r.status !== 409) break;
+      // Une photo à la fois sur le serveur : on attend son tour (dans la limite d'attente)
+      await new Promise<void>((ok, ko) => {
+        const t = setTimeout(ok, REESSAI_MS);
+        arret.signal.addEventListener("abort", () => (clearTimeout(t), ko(new Error("annulé"))), { once: true });
+      });
+    }
     if (!r.ok) return null;
     const zones = lire(await r.json());
     if (!zones.length) return null;
@@ -83,6 +101,7 @@ export async function detourerSurServeur(jpeg: Blob, piece: Piece): Promise<Zone
     return null;
   } finally {
     clearTimeout(minuteur);
+    annulation?.removeEventListener("abort", annuler);
   }
 }
 
